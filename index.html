@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rotina & Anotação — ES@2026</title>
+    <!-- Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter para excelente legibilidade -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos customizados suaves e transições */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .card-transition {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-transition:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+        }
+        /* Barra de rolagem discreta dentro das checklists longas */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- =====================================================================
+         TELA DE BLOQUEIO / LOGIN
+         ===================================================================== -->
+    <div id="login-screen" class="fixed inset-0 z-40 bg-gradient-to-br from-slate-100 via-indigo-50/60 to-slate-200 flex flex-col justify-between p-4 overflow-y-auto">
+        <div class="flex-1 flex items-center justify-center my-auto py-8">
+            <div class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border border-slate-200/80 p-7 sm:p-9">
+                <!-- Ícone de Cadeado / Marca -->
+                <div class="flex flex-col items-center text-center mb-7">
+                    <div class="w-16 h-16 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-200 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Rotina & Anotações</h1>
+                    <p class="text-sm text-slate-500 mt-1">Espaço pessoal protegido. Digite sua senha para acessar.</p>
+                </div>
+
+                <!-- Formulário de Login -->
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label for="login-password" class="block text-sm font-medium text-slate-700 mb-1.5">Senha de Acesso</label>
+                        <div class="relative">
+                            <input type="password" id="login-password" required placeholder="Digite sua senha..."
+                                class="w-full px-4 py-3 pr-12 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 outline-none transition text-slate-800 bg-slate-50/50 focus:bg-white">
+                            <button type="button" id="toggle-login-pass" title="Mostrar ou ocultar senha"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg transition">
+                                <svg id="eye-icon-login" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <p id="login-error" class="hidden text-xs font-medium text-rose-600 mt-2 flex items-center gap-1">
+                            <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                            <span>Senha incorreta. Tente novamente.</span>
+                        </p>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+                        <span>Desbloquear Painel</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                        </svg>
+                    </button>
+                </form>
+
+                <!-- Botão para Alterar Senha na tela de login -->
+                <div class="mt-6 pt-5 border-t border-slate-100 flex justify-center">
+                    <button type="button" onclick="openChangePasswordModal()"
+                        class="text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline flex items-center gap-1.5 py-1 px-2 rounded-lg transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                        </svg>
+                        <span>Alterar Senha</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rodapé Obrigatório (visível discretamente na tela de login) -->
+        <footer class="text-center py-3 px-4">
+            <p class="text-xs text-slate-500 max-w-4xl mx-auto leading-relaxed">
+                ES@2026 Rotina & Anotação - Trabalho Educacional Feito por Erica Santos — Graduanda em Gestão de Tecnologia da Informação e Tecnólogo em Informática pelo IFRN · Graduanda em Pedagogia · Rio Grande do Norte
+            </p>
+        </footer>
+    </div>
+
+    <!-- =====================================================================
+         PAINEL PRINCIPAL DO APLICATIVO (OCULTO ATÉ LOGAR)
+         ===================================================================== -->
+    <div id="app-container" class="hidden flex-1 flex flex-col min-h-screen">
+        <!-- Cabeçalho Superior -->
+        <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <!-- Logo / Título -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-800 leading-tight">Minha Rotina & Anotações</h1>
+                        <p id="current-date-display" class="text-xs text-slate-500 capitalize"></p>
+                    </div>
+                </div>
+
+                <!-- Ações do Cabeçalho -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button type="button" onclick="openChangePasswordModal()"
+                        class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition flex items-center gap-1.5"
+                        title="Alterar senha de acesso">
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                        </svg>
+                        <span class="hidden sm:inline">Alterar Senha</span>
+                    </button>
+
+                    <button type="button" onclick="lockApp()"
+                        class="px-3 py-2 text-xs sm:text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/60 rounded-xl transition flex items-center gap-1.5"
+                        title="Bloquear tela">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                        <span>Sair / Bloquear</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Conteúdo Principal -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+            
+            <!-- Barra de Controles: Filtros de Frequência, Busca, Filtro de Urgência e Botão Novo Card -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+                <!-- Abas de Frequência -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl w-full lg:w-auto">
+                    <button type="button" data-freq="Todas" class="freq-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold transition">
+                        Todas
+                    </button>
+                    <button type="button" data-freq="Diária" class="freq-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold transition">
+                        Diária
+                    </button>
+                    <button type="button" data-freq="Semanal" class="freq-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold transition">
+                        Semanal
+                    </button>
+                    <button type="button" data-freq="Mensal" class="freq-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold transition">
+                        Mensal
+                    </button>
+                    <button type="button" data-freq="Anual" class="freq-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold transition">
+                        Anual
+                    </button>
+                </div>
+
+                <!-- Busca, Filtro de Cor e Botão Novo Card -->
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+                    <!-- Campo de Busca -->
+                    <div class="relative flex-1 sm:w-56">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input type="text" id="search-input" placeholder="Buscar anotação ou tarefa..."
+                            class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition">
+                    </div>
+
+                    <!-- Filtro Rápido por Urgência -->
+                    <select id="urgency-filter" aria-label="Filtrar por urgência"
+                        class="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 font-medium focus:border-indigo-500 outline-none cursor-pointer">
+                        <option value="all">Todas as cores</option>
+                        <option value="green">🟢 Tranquilo</option>
+                        <option value="yellow">🟡 Avisos</option>
+                        <option value="red">🔴 Urgência</option>
+                    </select>
+
+                    <!-- Botão + Novo Card -->
+                    <button type="button" onclick="openCardModal()"
+                        class="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-sm rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2 shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        <span>Novo Card</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Legenda de Cores & Resumo Rápido -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-6 px-4 py-3 bg-white rounded-2xl border border-slate-200/80 shadow-2xs text-xs sm:text-sm">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span class="font-semibold text-slate-600">Legenda de Urgência:</span>
+                    <span class="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Tranquilo
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 text-amber-700 font-medium">
+                        <span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> Avisos
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 text-rose-700 font-medium">
+                        <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> Urgência
+                    </span>
+                </div>
+                <div id="cards-counter" class="text-slate-500 font-medium">
+                    0 cards exibidos
+                </div>
+            </div>
+
+            <!-- Grade (Grid) de Cards -->
+            <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Os cards serão renderizados dinamicamente aqui -->
+            </div>
+
+            <!-- Estado Vazio (quando não houver cards no filtro) -->
+            <div id="empty-state" class="hidden flex-col items-center justify-center text-center py-16 px-4 bg-white rounded-3xl border border-dashed border-slate-300 mt-4">
+                <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold text-slate-800">Nenhum card encontrado</h3>
+                <p class="text-sm text-slate-500 max-w-md mt-1 mb-5">Crie um novo card de rotina ou anotação para organizar seu dia, semana, mês ou ano.</p>
+                <button type="button" onclick="openCardModal()"
+                    class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-sm transition">
+                    + Criar Primeiro Card
+                </button>
+            </div>
+        </main>
+
+        <!-- Rodapé Obrigatório -->
+        <footer class="bg-white border-t border-slate-200/80 py-5 px-4 mt-12">
+            <div class="max-w-7xl mx-auto text-center">
+                <p class="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+                    ES@2026 Rotina & Anotação - Trabalho Educacional Feito por Erica Santos — Graduanda em Gestão de Tecnologia da Informação e Tecnólogo em Informática pelo IFRN · Graduanda em Pedagogia · Rio Grande do Norte
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- =====================================================================
+         MODAL: CRIAR / EDITAR CARD
+         ===================================================================== -->
+    <div id="card-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto animate-fadeIn">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h2 id="card-modal-title" class="text-lg font-bold text-slate-800">Novo Card de Rotina</h2>
+                <button type="button" onclick="closeCardModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-200/60 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="card-form" class="p-6 space-y-4">
+                <input type="hidden" id="card-id">
+
+                <!-- Título do Card -->
+                <div>
+                    <label for="card-title" class="block text-sm font-semibold text-slate-700 mb-1">Título *</label>
+                    <input type="text" id="card-title" required placeholder="Ex: Estudos IFRN, Planejamento da Semana..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm">
+                </div>
+
+                <!-- Frequência e Data -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="card-frequency" class="block text-sm font-semibold text-slate-700 mb-1">Tipo de Rotina *</label>
+                        <select id="card-frequency" required
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm bg-white">
+                            <option value="Diária">Diária</option>
+                            <option value="Semanal">Semanal</option>
+                            <option value="Mensal">Mensal</option>
+                            <option value="Anual">Anual</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="card-date" class="block text-sm font-semibold text-slate-700 mb-1">Dia / Data *</label>
+                        <input type="date" id="card-date" required
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm bg-white">
+                    </div>
+                </div>
+
+                <!-- Nível de Urgência (Cor do Card) -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Cor / Nível de Urgência</label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="card-urgency" value="green" class="peer sr-only" checked>
+                            <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center transition">
+                                <span class="block text-base mb-0.5">🟢</span>
+                                <span class="text-xs font-bold text-emerald-800">Tranquilo</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="card-urgency" value="yellow" class="peer sr-only">
+                            <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-amber-400 peer-checked:bg-amber-50 text-center transition">
+                                <span class="block text-base mb-0.5">🟡</span>
+                                <span class="text-xs font-bold text-amber-800">Avisos</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="card-urgency" value="red" class="peer sr-only">
+                            <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-rose-500 peer-checked:bg-rose-50 text-center transition">
+                                <span class="block text-base mb-0.5">🔴</span>
+                                <span class="text-xs font-bold text-rose-800">Urgência</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Anotações Livres -->
+                <div>
+                    <label for="card-notes" class="block text-sm font-semibold text-slate-700 mb-1">Anotações</label>
+                    <textarea id="card-notes" rows="3" placeholder="Escreva suas observações, lembretes ou anotações do dia..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm resize-none"></textarea>
+                </div>
+
+                <!-- Itens Iniciais da Checklist (apenas ao criar ou editar rapidamente) -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Checklist de Tarefas</label>
+                    <div class="flex gap-2 mb-2">
+                        <input type="text" id="modal-checklist-input" placeholder="Adicionar item à lista..."
+                            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-indigo-500 outline-none">
+                        <button type="button" onclick="addModalChecklistItem()"
+                            class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition">
+                            Adicionar
+                        </button>
+                    </div>
+                    <ul id="modal-checklist-list" class="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar">
+                        <!-- Itens temporários no modal -->
+                    </ul>
+                </div>
+
+                <!-- Botões do Modal -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closeCardModal()"
+                        class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">
+                        Salvar Card
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL: ALTERAR SENHA (PERGUNTA DE SEGURANÇA OBRIGATÓRIA)
+         ===================================================================== -->
+    <div id="password-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden my-auto">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                    </svg>
+                    <h2 class="text-lg font-bold text-slate-800">Alterar Senha</h2>
+                </div>
+                <button type="button" onclick="closeChangePasswordModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-200/60 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="change-password-form" class="p-6 space-y-4">
+                <!-- 1) Senha Antiga -->
+                <div>
+                    <label for="old-password" class="block text-sm font-semibold text-slate-700 mb-1">Senha Antiga *</label>
+                    <input type="password" id="old-password" required placeholder="Digite a senha atual"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm">
+                </div>
+
+                <!-- 2) Pergunta de Segurança Exata -->
+                <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+                    <label for="security-answer" class="block text-sm font-bold text-indigo-950 mb-1">
+                        Pergunta de Segurança: <span class="text-indigo-700 font-semibold">"o que é viver?"</span> *
+                    </label>
+                    <input type="text" id="security-answer" required placeholder="Digite sua resposta..."
+                        class="w-full px-3.5 py-2 rounded-xl border border-indigo-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm">
+                </div>
+
+                <!-- 3) Nova Senha -->
+                <div>
+                    <label for="new-password" class="block text-sm font-semibold text-slate-700 mb-1">Nova Senha *</label>
+                    <input type="password" id="new-password" required placeholder="Digite a nova senha"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm">
+                </div>
+
+                <!-- Confirmação da Nova Senha -->
+                <div>
+                    <label for="confirm-new-password" class="block text-sm font-semibold text-slate-700 mb-1">Confirmar Nova Senha *</label>
+                    <input type="password" id="confirm-new-password" required placeholder="Repita a nova senha"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm">
+                </div>
+
+                <p id="password-modal-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 p-2.5 rounded-xl border border-rose-200"></p>
+
+                <div class="pt-2 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closeChangePasswordModal()"
+                        class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">
+                        Atualizar Senha
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL DE CONFIRMAÇÃO DE EXCLUSÃO (SEM USAR confirm() NATIVO)
+         ===================================================================== -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Excluir este card?</h3>
+            <p class="text-sm text-slate-500 mt-1 mb-5">Esta ação removerá o card e toda a sua checklist permanentemente.</p>
+            <div class="flex items-center justify-center gap-3">
+                <button type="button" onclick="closeDeleteModal()"
+                    class="flex-1 py-2.5 px-4 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    Cancelar
+                </button>
+                <button type="button" id="confirm-delete-btn"
+                    class="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition">
+                    Sim, Excluir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         TOAST DE NOTIFICAÇÃO AMIGÁVEL
+         ===================================================================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =====================================================================
+         LÓGICA JAVASCRIPT COMPLETA
+         ===================================================================== -->
+    <script>
+        // Chaves de armazenamento no localStorage
+        const STORAGE_KEYS = {
+            PASSWORD: 'es2026_rotina_password',
+            CARDS: 'es2026_rotina_cards',
+            INITIALIZED: 'es2026_rotina_initialized'
+        };
+
+        // Senha inicial padrão obrigatória e resposta de segurança
+        const DEFAULT_PASSWORD = '@Es918273';
+        const SECURITY_ANSWER = 'essencial';
+
+        // Estado da aplicação
+        let cards = [];
+        let activeFrequency = 'Todas';
+        let searchQuery = '';
+        let urgencyFilter = 'all';
+        let modalChecklistItems = [];
+        let cardToDeleteId = null;
+
+        // =====================================================================
+        // INICIALIZAÇÃO
+        // =====================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initPasswordStorage();
+            loadCardsFromStorage();
+            setupEventListeners();
+            updateHeaderDate();
+            updateFrequencyTabsUI();
+        });
+
+        // Garante que a senha padrão exista no localStorage na primeira execução
+        function initPasswordStorage() {
+            if (!localStorage.getItem(STORAGE_KEYS.PASSWORD)) {
+                localStorage.setItem(STORAGE_KEYS.PASSWORD, DEFAULT_PASSWORD);
+            }
+        }
+
+        // Carrega os cards ou cria exemplos na primeira visita
+        function loadCardsFromStorage() {
+            const isInitialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
+            const savedCards = localStorage.getItem(STORAGE_KEYS.CARDS);
+
+            if (!isInitialized) {
+                const todayISO = getTodayISO();
+                cards = [
+                    {
+                        id: generateId(),
+                        title: 'Rotina de Estudos & Leituras',
+                        frequency: 'Diária',
+                        date: todayISO,
+                        urgency: 'green',
+                        notes: 'Revisar conteúdos de Gestão de TI e Pedagogia com calma e foco.',
+                        checklist: [
+                            { id: generateId(), text: 'Ler 1 capítulo de didática', done: true },
+                            { id: generateId(), text: 'Organizar anotações da aula', done: false },
+                            { id: generateId(), text: 'Beber 2L de água ao longo do dia', done: false }
+                        ]
+                    },
+                    {
+                        id: generateId(),
+                        title: 'Planejamento Acadêmico da Semana',
+                        frequency: 'Semanal',
+                        date: todayISO,
+                        urgency: 'yellow',
+                        notes: 'Atenção aos prazos de entrega de atividades no portal.',
+                        checklist: [
+                            { id: generateId(), text: 'Verificar calendário de avaliações', done: true },
+                            { id: generateId(), text: 'Separar materiais para apresentação', done: false }
+                        ]
+                    },
+                    {
+                        id: generateId(),
+                        title: 'Entregas & Compromissos Importantes',
+                        frequency: 'Mensal',
+                        date: todayISO,
+                        urgency: 'red',
+                        notes: 'Prioridade máxima: finalizar relatório educacional e revisar documentação.',
+                        checklist: [
+                            { id: generateId(), text: 'Concluir projeto prático', done: false },
+                            { id: generateId(), text: 'Enviar formulário de inscrição', done: false }
+                        ]
+                    },
+                    {
+                        id: generateId(),
+                        title: 'Metas & Sonhos do Ano 2026',
+                        frequency: 'Anual',
+                        date: '2026-12-31',
+                        urgency: 'green',
+                        notes: 'Acompanhar evolução nas graduações e projetos pessoais no Rio Grande do Norte.',
+                        checklist: [
+                            { id: generateId(), text: 'Concluir disciplinas do semestre com êxito', done: true },
+                            { id: generateId(), text: 'Participar de evento acadêmico no IFRN', done: false }
+                        ]
+                    }
+                ];
+                saveCardsToStorage();
+                localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+            } else if (savedCards) {
+                try {
+                    cards = JSON.parse(savedCards);
+                } catch (e) {
+                    cards = [];
+                }
+            }
+        }
+
+        function saveCardsToStorage() {
+            localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cards));
+        }
+
+        // =====================================================================
+        // AUTENTICAÇÃO E ALTERAÇÃO DE SENHA
+        // =====================================================================
+        function setupEventListeners() {
+            // Login Form
+            const loginForm = document.getElementById('login-form');
+            loginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const inputPass = document.getElementById('login-password').value;
+                const storedPass = localStorage.getItem(STORAGE_KEYS.PASSWORD) || DEFAULT_PASSWORD;
+                const errorMsg = document.getElementById('login-error');
+
+                if (inputPass === storedPass) {
+                    errorMsg.classList.add('hidden');
+                    document.getElementById('login-password').value = '';
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('app-container').classList.remove('hidden');
+                    renderCards();
+                    showToast('Bem-vinda de volta! Painel desbloqueado.', 'success');
+                } else {
+                    errorMsg.classList.remove('hidden');
+                    document.getElementById('login-password').focus();
+                }
+            });
+
+            // Mostrar/Ocultar senha no login
+            document.getElementById('toggle-login-pass').addEventListener('click', () => {
+                const passInput = document.getElementById('login-password');
+                passInput.type = passInput.type === 'password' ? 'text' : 'password';
+            });
+
+            // Form de Alterar Senha
+            document.getElementById('change-password-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const oldPass = document.getElementById('old-password').value;
+                const securityAnswer = document.getElementById('security-answer').value.trim().toLowerCase();
+                const newPass = document.getElementById('new-password').value;
+                const confirmPass = document.getElementById('confirm-new-password').value;
+                const errorBox = document.getElementById('password-modal-error');
+
+                const currentSavedPass = localStorage.getItem(STORAGE_KEYS.PASSWORD) || DEFAULT_PASSWORD;
+
+                // Validações
+                if (oldPass !== currentSavedPass) {
+                    showModalError(errorBox, 'A senha antiga informada está incorreta.');
+                    return;
+                }
+                if (securityAnswer !== SECURITY_ANSWER) {
+                    showModalError(errorBox, 'Resposta da pergunta de segurança incorreta.');
+                    return;
+                }
+                if (newPass.length < 4) {
+                    showModalError(errorBox, 'A nova senha deve ter pelo menos 4 caracteres.');
+                    return;
+                }
+                if (newPass !== confirmPass) {
+                    showModalError(errorBox, 'A confirmação da nova senha não confere.');
+                    return;
+                }
+
+                // Salva nova senha
+                localStorage.setItem(STORAGE_KEYS.PASSWORD, newPass);
+                closeChangePasswordModal();
+                showToast('Senha alterada com sucesso!', 'success');
+            });
+
+            // Abas de Frequência
+            document.querySelectorAll('.freq-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeFrequency = btn.getAttribute('data-freq');
+                    updateFrequencyTabsUI();
+                    renderCards();
+                });
+            });
+
+            // Busca e Filtro de Urgência
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase().trim();
+                renderCards();
+            });
+
+            document.getElementById('urgency-filter').addEventListener('change', (e) => {
+                urgencyFilter = e.target.value;
+                renderCards();
+            });
+
+            // Form do Modal de Card
+            document.getElementById('card-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveCardFromModal();
+            });
+
+            // Enter no input de checklist dentro do modal
+            document.getElementById('modal-checklist-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addModalChecklistItem();
+                }
+            });
+
+            // Confirmação de Exclusão
+            document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+                if (cardToDeleteId) {
+                    cards = cards.filter(c => c.id !== cardToDeleteId);
+                    saveCardsToStorage();
+                    renderCards();
+                    closeDeleteModal();
+                    showToast('Card excluído com sucesso.', 'info');
+                }
+            });
+        }
+
+        function lockApp() {
+            document.getElementById('app-container').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('login-password').value = '';
+            showToast('Tela bloqueada com segurança.', 'info');
+        }
+
+        function openChangePasswordModal() {
+            document.getElementById('change-password-form').reset();
+            document.getElementById('password-modal-error').classList.add('hidden');
+            document.getElementById('password-modal').classList.remove('hidden');
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById('password-modal').classList.add('hidden');
+        }
+
+        function showModalError(element, message) {
+            element.textContent = message;
+            element.classList.remove('hidden');
+        }
+
+        // =====================================================================
+        // RENDERIZAÇÃO E GERENCIAMENTO DOS CARDS
+        // =====================================================================
+        function updateFrequencyTabsUI() {
+            document.querySelectorAll('.freq-tab').forEach(btn => {
+                const freq = btn.getAttribute('data-freq');
+                if (freq === activeFrequency) {
+                    btn.className = 'freq-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold bg-white text-indigo-700 shadow-xs transition';
+                } else {
+                    btn.className = 'freq-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+                }
+            });
+        }
+
+        function renderCards() {
+            const grid = document.getElementById('cards-grid');
+            const emptyState = document.getElementById('empty-state');
+            const counter = document.getElementById('cards-counter');
+
+            // Filtragem
+            const filteredCards = cards.filter(card => {
+                const matchesFreq = activeFrequency === 'Todas' || card.frequency === activeFrequency;
+                const matchesUrgency = urgencyFilter === 'all' || card.urgency === urgencyFilter;
+                const matchesSearch = !searchQuery ||
+                    card.title.toLowerCase().includes(searchQuery) ||
+                    (card.notes && card.notes.toLowerCase().includes(searchQuery)) ||
+                    card.checklist.some(item => item.text.toLowerCase().includes(searchQuery));
+
+                return matchesFreq && matchesUrgency && matchesSearch;
+            });
+
+            counter.textContent = `${filteredCards.length} ${filteredCards.length === 1 ? 'card exibido' : 'cards exibidos'}`;
+
+            if (filteredCards.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            // Configurações visuais por cor de urgência
+            const urgencyStyles = {
+                green: {
+                    cardBg: 'bg-emerald-50/40',
+                    border: 'border-emerald-300',
+                    topBar: 'bg-emerald-500',
+                    badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                    label: 'Tranquilo',
+                    progressBar: 'bg-emerald-500'
+                },
+                yellow: {
+                    cardBg: 'bg-amber-50/45',
+                    border: 'border-amber-300',
+                    topBar: 'bg-amber-400',
+                    badgeBg: 'bg-amber-100 text-amber-800 border-amber-200',
+                    label: 'Avisos',
+                    progressBar: 'bg-amber-400'
+                },
+                red: {
+                    cardBg: 'bg-rose-50/45',
+                    border: 'border-rose-300',
+                    topBar: 'bg-rose-500',
+                    badgeBg: 'bg-rose-100 text-rose-800 border-rose-200',
+                    label: 'Urgência',
+                    progressBar: 'bg-rose-500'
+                }
+            };
+
+            grid.innerHTML = filteredCards.map(card => {
+                const style = urgencyStyles[card.urgency] || urgencyStyles.green;
+                const formattedDate = formatDateBR(card.date);
+                const totalTasks = card.checklist.length;
+                const doneTasks = card.checklist.filter(t => t.done).length;
+                const progressPercent = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+                return `
+                <article class="card-transition flex flex-col justify-between rounded-2xl border-2 ${style.border} ${style.cardBg} bg-white shadow-xs overflow-hidden">
+                    <!-- Faixa superior colorida de urgência -->
+                    <div class="h-2 w-full ${style.topBar}"></div>
+
+                    <div class="p-5 flex-1 flex flex-col">
+                        <!-- Cabeçalho do Card: Tag de Frequência + Data + Seletor Rápido de Cor -->
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800">
+                                    ${escapeHTML(card.frequency)}
+                                </span>
+                                <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-white/80 px-2 py-0.5 rounded-lg border border-slate-200/80">
+                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                    ${formattedDate}
+                                </span>
+                            </div>
+
+                            <!-- Seletor Rápido de Urgência (1 clique) -->
+                            <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200 shadow-2xs" title="Alterar cor de urgência">
+                                <button type="button" onclick="changeCardUrgency('${card.id}', 'green')"
+                                    class="w-4 h-4 rounded-full bg-emerald-500 transition transform hover:scale-125 ${card.urgency === 'green' ? 'ring-2 ring-offset-1 ring-emerald-600 scale-110' : 'opacity-50 hover:opacity-100'}"
+                                    title="Verde: Tranquilo"></button>
+                                <button type="button" onclick="changeCardUrgency('${card.id}', 'yellow')"
+                                    class="w-4 h-4 rounded-full bg-amber-400 transition transform hover:scale-125 ${card.urgency === 'yellow' ? 'ring-2 ring-offset-1 ring-amber-500 scale-110' : 'opacity-50 hover:opacity-100'}"
+                                    title="Amarelo: Avisos"></button>
+                                <button type="button" onclick="changeCardUrgency('${card.id}', 'red')"
+                                    class="w-4 h-4 rounded-full bg-rose-500 transition transform hover:scale-125 ${card.urgency === 'red' ? 'ring-2 ring-offset-1 ring-rose-600 scale-110' : 'opacity-50 hover:opacity-100'}"
+                                    title="Vermelho: Urgência"></button>
+                            </div>
+                        </div>
+
+                        <!-- Título e Etiqueta de Status -->
+                        <div class="mb-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug break-words">
+                                    ${escapeHTML(card.title)}
+                                </h3>
+                                <span class="shrink-0 px-2 py-0.5 text-[11px] font-bold rounded-md border ${style.badgeBg}">
+                                    ${style.label}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Anotações -->
+                        ${card.notes ? `
+                        <p class="text-sm text-slate-600 bg-white/75 rounded-xl p-3 border border-slate-200/60 mb-4 whitespace-pre-line leading-relaxed">
+                            ${escapeHTML(card.notes)}
+                        </p>
+                        ` : ''}
+
+                        <!-- Seção da Checklist -->
+                        <div class="mt-auto pt-2">
+                            <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                                <span>Checklist (${doneTasks}/${totalTasks})</span>
+                                <span>${progressPercent}%</span>
+                            </div>
+
+                            <!-- Barra de Progresso -->
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden mb-3">
+                                <div class="h-full ${style.progressBar} transition-all duration-300" style="width: ${progressPercent}%"></div>
+                            </div>
+
+                            <!-- Lista de Tarefas -->
+                            <ul class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar mb-3">
+                                ${card.checklist.map(item => `
+                                    <li class="group flex items-center justify-between gap-2 bg-white/90 hover:bg-white px-2.5 py-1.5 rounded-xl border border-slate-200/70 transition">
+                                        <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                                            <input type="checkbox" ${item.done ? 'checked' : ''}
+                                                onchange="toggleChecklistItem('${card.id}', '${item.id}')"
+                                                class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer shrink-0">
+                                            <span class="text-sm truncate ${item.done ? 'line-through text-slate-400' : 'text-slate-700'}">
+                                                ${escapeHTML(item.text)}
+                                            </span>
+                                        </label>
+                                        <button type="button" onclick="removeChecklistItem('${card.id}', '${item.id}')"
+                                            class="opacity-70 sm:opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-1 rounded-lg transition"
+                                            title="Remover tarefa">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                            </svg>
+                                        </button>
+                                    </li>
+                                `).join('')}
+                            </ul>
+
+                            <!-- Adicionar novo item direto no card -->
+                            <form onsubmit="addQuickChecklistItem(event, '${card.id}')" class="flex items-center gap-1.5">
+                                <input type="text" placeholder="+ Nova tarefa rápida..."
+                                    class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:border-indigo-500 outline-none">
+                                <button type="submit"
+                                    class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition"
+                                    title="Adicionar tarefa">
+                                    Add
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Rodapé do Card: Editar e Excluir -->
+                    <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-2">
+                        <button type="button" onclick="openCardModal('${card.id}')"
+                            class="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                            <span>Editar</span>
+                        </button>
+                        <button type="button" onclick="openDeleteModal('${card.id}')"
+                            class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                            <span>Excluir</span>
+                        </button>
+                    </div>
+                </article>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // AÇÕES INTERATIVAS NOS CARDS
+        // =====================================================================
+        function changeCardUrgency(cardId, newUrgency) {
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                card.urgency = newUrgency;
+                saveCardsToStorage();
+                renderCards();
+                const names = { green: 'Tranquilo (Verde)', yellow: 'Avisos (Amarelo)', red: 'Urgência (Vermelho)' };
+                showToast(`Urgência alterada para ${names[newUrgency]}.`, 'info');
+            }
+        }
+
+        function toggleChecklistItem(cardId, itemId) {
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                const item = card.checklist.find(i => i.id === itemId);
+                if (item) {
+                    item.done = !item.done;
+                    saveCardsToStorage();
+                    renderCards();
+                }
+            }
+        }
+
+        function removeChecklistItem(cardId, itemId) {
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                card.checklist = card.checklist.filter(i => i.id !== itemId);
+                saveCardsToStorage();
+                renderCards();
+            }
+        }
+
+        function addQuickChecklistItem(event, cardId) {
+            event.preventDefault();
+            const input = event.target.querySelector('input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                card.checklist.push({
+                    id: generateId(),
+                    text: text,
+                    done: false
+                });
+                saveCardsToStorage();
+                renderCards();
+            }
+        }
+
+        // =====================================================================
+        // MODAL DE CRIAÇÃO E EDIÇÃO DE CARD
+        // =====================================================================
+        function openCardModal(cardId = null) {
+            const modal = document.getElementById('card-modal');
+            const titleEl = document.getElementById('card-modal-title');
+            const form = document.getElementById('card-form');
+            form.reset();
+
+            if (cardId) {
+                const card = cards.find(c => c.id === cardId);
+                if (!card) return;
+                titleEl.textContent = 'Editar Card';
+                document.getElementById('card-id').value = card.id;
+                document.getElementById('card-title').value = card.title;
+                document.getElementById('card-frequency').value = card.frequency;
+                document.getElementById('card-date').value = card.date;
+                document.getElementById('card-notes').value = card.notes || '';
+                document.querySelector(`input[name="card-urgency"][value="${card.urgency}"]`).checked = true;
+                modalChecklistItems = JSON.parse(JSON.stringify(card.checklist));
+            } else {
+                titleEl.textContent = 'Novo Card de Rotina';
+                document.getElementById('card-id').value = '';
+                document.getElementById('card-date').value = getTodayISO();
+                if (activeFrequency !== 'Todas') {
+                    document.getElementById('card-frequency').value = activeFrequency;
+                }
+                modalChecklistItems = [];
+            }
+
+            renderModalChecklist();
+            modal.classList.remove('hidden');
+            document.getElementById('card-title').focus();
+        }
+
+        function closeCardModal() {
+            document.getElementById('card-modal').classList.add('hidden');
+        }
+
+        function addModalChecklistItem() {
+            const input = document.getElementById('modal-checklist-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            modalChecklistItems.push({
+                id: generateId(),
+                text: text,
+                done: false
+            });
+            input.value = '';
+            renderModalChecklist();
+            input.focus();
+        }
+
+        function removeModalChecklistItem(id) {
+            modalChecklistItems = modalChecklistItems.filter(item => item.id !== id);
+            renderModalChecklist();
+        }
+
+        function renderModalChecklist() {
+            const list = document.getElementById('modal-checklist-list');
+            if (modalChecklistItems.length === 0) {
+                list.innerHTML = '<li class="text-xs text-slate-400 italic py-1">Nenhum item adicionado ainda.</li>';
+                return;
+            }
+            list.innerHTML = modalChecklistItems.map(item => `
+                <li class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
+                    <span class="text-slate-700 truncate">${escapeHTML(item.text)}</span>
+                    <button type="button" onclick="removeModalChecklistItem('${item.id}')" class="text-rose-500 hover:text-rose-700 font-bold px-1">
+                        ✕
+                    </button>
+                </li>
+            `).join('');
+        }
+
+        function saveCardFromModal() {
+            const id = document.getElementById('card-id').value;
+            const title = document.getElementById('card-title').value.trim();
+            const frequency = document.getElementById('card-frequency').value;
+            const date = document.getElementById('card-date').value;
+            const notes = document.getElementById('card-notes').value.trim();
+            const urgency = document.querySelector('input[name="card-urgency"]:checked').value;
+
+            if (!title || !date) return;
+
+            if (id) {
+                // Atualizar existente
+                const index = cards.findIndex(c => c.id === id);
+                if (index !== -1) {
+                    cards[index] = {
+                        ...cards[index],
+                        title,
+                        frequency,
+                        date,
+                        notes,
+                        urgency,
+                        checklist: modalChecklistItems
+                    };
+                }
+                showToast('Card atualizado com sucesso!', 'success');
+            } else {
+                // Criar novo no topo
+                cards.unshift({
+                    id: generateId(),
+                    title,
+                    frequency,
+                    date,
+                    notes,
+                    urgency,
+                    checklist: modalChecklistItems
+                });
+                showToast('Novo card criado com sucesso!', 'success');
+            }
+
+            saveCardsToStorage();
+            closeCardModal();
+            renderCards();
+        }
+
+        // Modal de Exclusão
+        function openDeleteModal(cardId) {
+            cardToDeleteId = cardId;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            cardToDeleteId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        // =====================================================================
+        // FUNÇÕES UTILITÁRIAS
+        // =====================================================================
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        function formatDateBR(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function updateHeaderDate() {
+            const el = document.getElementById('current-date-display');
+            if (!el) return;
+            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            el.textContent = new Date().toLocaleDateString('pt-BR', options);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColors = {
+                success: 'bg-emerald-600 text-white',
+                info: 'bg-slate-800 text-white',
+                error: 'bg-rose-600 text-white'
+            };
+            toast.className = `${bgColors[type] || bgColors.info} px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
