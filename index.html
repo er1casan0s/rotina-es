@@ -76,7 +76,7 @@
                                 class="w-full px-4 py-3 pr-12 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 outline-none transition text-slate-800 bg-slate-50/50 focus:bg-white">
                             <button type="button" id="toggle-login-pass" title="Mostrar ou ocultar senha"
                                 class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg transition">
-                                <svg id="eye-icon-login" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                 </svg>
@@ -110,7 +110,7 @@
             </div>
         </div>
 
-        <!-- Rodapé Obrigatório (visível discretamente na tela de login) -->
+        <!-- Rodapé Obrigatório -->
         <footer class="text-center py-3 px-4">
             <p class="text-xs text-slate-500 max-w-4xl mx-auto leading-relaxed">
                 ES@2026 Rotina & Anotação - Trabalho Educacional Feito por Erica Santos — Graduanda em Gestão de Tecnologia da Informação e Tecnólogo em Informática pelo IFRN · Graduanda em Pedagogia · Rio Grande do Norte
@@ -125,21 +125,49 @@
         <!-- Cabeçalho Superior -->
         <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-                <!-- Logo / Título -->
+                <!-- Logo / Título e Status da Nuvem -->
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
                         </svg>
                     </div>
                     <div>
-                        <h1 class="text-lg sm:text-xl font-bold text-slate-800 leading-tight">Minha Rotina & Anotações</h1>
-                        <p id="current-date-display" class="text-xs text-slate-500 capitalize"></p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold text-slate-800 leading-tight">Minha Rotina & Anotações</h1>
+                            <!-- Indicador de Sincronização Firebase -->
+                            <span id="cloud-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                                <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                <span id="cloud-status-text">Conectando à nuvem...</span>
+                            </span>
+                        </div>
+                        <p id="current-date-display" class="text-xs text-slate-500 capitalize mt-0.5"></p>
                     </div>
                 </div>
 
                 <!-- Ações do Cabeçalho -->
-                <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Exportar Backup JSON -->
+                    <button type="button" onclick="exportBackupJSON()"
+                        class="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition flex items-center gap-1.5"
+                        title="Baixar cópia de segurança em arquivo .json">
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span class="hidden md:inline">Backup</span>
+                    </button>
+
+                    <!-- Importar Backup JSON -->
+                    <label class="cursor-pointer px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition flex items-center gap-1.5"
+                        title="Restaurar cópia de segurança de um arquivo .json">
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                        <span class="hidden md:inline">Restaurar</span>
+                        <input type="file" id="import-backup-input" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+                    </label>
+
+                    <!-- Alterar Senha -->
                     <button type="button" onclick="openChangePasswordModal()"
                         class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition flex items-center gap-1.5"
                         title="Alterar senha de acesso">
@@ -149,13 +177,14 @@
                         <span class="hidden sm:inline">Alterar Senha</span>
                     </button>
 
+                    <!-- Sair / Bloquear -->
                     <button type="button" onclick="lockApp()"
                         class="px-3 py-2 text-xs sm:text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/60 rounded-xl transition flex items-center gap-1.5"
                         title="Bloquear tela">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                         </svg>
-                        <span>Sair / Bloquear</span>
+                        <span>Bloquear</span>
                     </button>
                 </div>
             </div>
@@ -270,7 +299,7 @@
          MODAL: CRIAR / EDITAR CARD
          ===================================================================== -->
     <div id="card-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto animate-fadeIn">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto">
             <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <h2 id="card-modal-title" class="text-lg font-bold text-slate-800">Novo Card de Rotina</h2>
                 <button type="button" onclick="closeCardModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-200/60 transition">
@@ -342,7 +371,7 @@
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm resize-none"></textarea>
                 </div>
 
-                <!-- Itens Iniciais da Checklist (apenas ao criar ou editar rapidamente) -->
+                <!-- Checklist de Tarefas no Modal -->
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Checklist de Tarefas</label>
                     <div class="flex gap-2 mb-2">
@@ -468,10 +497,24 @@
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- =====================================================================
-         LÓGICA JAVASCRIPT COMPLETA
+         LÓGICA JAVASCRIPT + INTEGRAÇÃO FIREBASE FIRESTORE EM TEMPO REAL
          ===================================================================== -->
-    <script>
-        // Chaves de armazenamento no localStorage
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+        // Configuração do Projeto Firebase (rotina-es)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDx8Roug5BdXPXcr8TbUiMJNhdqLbOFlZY",
+            authDomain: "rotina-es.firebaseapp.com",
+            projectId: "rotina-es",
+            storageBucket: "rotina-es.firebasestorage.app",
+            messagingSenderId: "192022178372",
+            appId: "1:192022178372:web:e07ed0a1fb5f073d116a11"
+        };
+
+        // Chaves de armazenamento local (cache rápido e fallback offline)
         const STORAGE_KEYS = {
             PASSWORD: 'es2026_rotina_password',
             CARDS: 'es2026_rotina_cards',
@@ -490,26 +533,135 @@
         let modalChecklistItems = [];
         let cardToDeleteId = null;
 
+        // Referências Firebase
+        let db = null;
+        let userDocRef = null;
+        let isCloudReady = false;
+        let isApplyingRemoteUpdate = false;
+
         // =====================================================================
-        // INICIALIZAÇÃO
+        // INICIALIZAÇÃO DA APLICAÇÃO E CONEXÃO COM A NUVEM
         // =====================================================================
-        document.addEventListener('DOMContentLoaded', () => {
+        function initApp() {
             initPasswordStorage();
-            loadCardsFromStorage();
+            loadCardsFromLocalStorage();
             setupEventListeners();
             updateHeaderDate();
             updateFrequencyTabsUI();
-        });
+            initFirebaseSync();
+        }
 
-        // Garante que a senha padrão exista no localStorage na primeira execução
+        function updateCloudStatus(status, text) {
+            const badge = document.getElementById('cloud-status-badge');
+            const dot = document.getElementById('cloud-status-dot');
+            const label = document.getElementById('cloud-status-text');
+            if (!badge || !dot || !label) return;
+
+            label.textContent = text;
+            if (status === 'synced') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            } else if (status === 'syncing') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+            }
+        }
+
+        async function initFirebaseSync() {
+            try {
+                updateCloudStatus('syncing', 'Conectando à nuvem...');
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+                userDocRef = doc(db, "rotinas", "erica_santos");
+
+                await signInAnonymously(auth);
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        subscribeToFirestore();
+                    }
+                });
+            } catch (error) {
+                console.warn("Firebase offline ou aguardando ativação no console:", error);
+                isCloudReady = false;
+                updateCloudStatus('offline', 'Modo local (offline)');
+            }
+        }
+
+        function subscribeToFirestore() {
+            if (!userDocRef) return;
+
+            onSnapshot(userDocRef, async (snapshot) => {
+                isCloudReady = true;
+                updateCloudStatus('synced', 'Nuvem sincronizada');
+
+                if (snapshot.exists()) {
+                    const data = snapshot.data();
+                    isApplyingRemoteUpdate = true;
+
+                    // Sincroniza senha caso tenha sido alterada em outro dispositivo
+                    if (data.password && typeof data.password === 'string') {
+                        localStorage.setItem(STORAGE_KEYS.PASSWORD, data.password);
+                    }
+
+                    // Sincroniza cards
+                    if (Array.isArray(data.cards)) {
+                        cards = data.cards;
+                        localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cards));
+                        localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+                        if (!document.getElementById('app-container').classList.contains('hidden')) {
+                            renderCards();
+                        }
+                    }
+
+                    isApplyingRemoteUpdate = false;
+                } else {
+                    // Primeiro acesso na nuvem: envia os cards iniciais e a senha atual para o Firestore
+                    await persistAllData();
+                }
+            }, (error) => {
+                console.warn("Erro ao sincronizar com Firestore:", error);
+                isCloudReady = false;
+                updateCloudStatus('offline', 'Modo local (verifique regras Firestore)');
+            });
+        }
+
+        async function persistAllData() {
+            // 1. Salva imediatamente no cache local
+            localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cards));
+            const currentPassword = localStorage.getItem(STORAGE_KEYS.PASSWORD) || DEFAULT_PASSWORD;
+
+            // 2. Envia para o Firestore se conectado
+            if (isCloudReady && userDocRef && !isApplyingRemoteUpdate) {
+                try {
+                    updateCloudStatus('syncing', 'Salvando na nuvem...');
+                    await setDoc(userDocRef, {
+                        cards: cards,
+                        password: currentPassword,
+                        atualizadoEm: Date.now()
+                    }, { merge: true });
+                    updateCloudStatus('synced', 'Nuvem sincronizada');
+                } catch (error) {
+                    console.error("Erro ao salvar no Firestore:", error);
+                    updateCloudStatus('offline', 'Salvo localmente (erro na nuvem)');
+                }
+            }
+        }
+
+        // =====================================================================
+        // GERENCIAMENTO LOCAL (CACHE / PRIMEIRA VISITA)
+        // =====================================================================
         function initPasswordStorage() {
             if (!localStorage.getItem(STORAGE_KEYS.PASSWORD)) {
                 localStorage.setItem(STORAGE_KEYS.PASSWORD, DEFAULT_PASSWORD);
             }
         }
 
-        // Carrega os cards ou cria exemplos na primeira visita
-        function loadCardsFromStorage() {
+        function loadCardsFromLocalStorage() {
             const isInitialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
             const savedCards = localStorage.getItem(STORAGE_KEYS.CARDS);
 
@@ -566,7 +718,7 @@
                         ]
                     }
                 ];
-                saveCardsToStorage();
+                localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cards));
                 localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
             } else if (savedCards) {
                 try {
@@ -577,17 +729,12 @@
             }
         }
 
-        function saveCardsToStorage() {
-            localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cards));
-        }
-
         // =====================================================================
-        // AUTENTICAÇÃO E ALTERAÇÃO DE SENHA
+        // EVENTOS DA INTERFACE
         // =====================================================================
         function setupEventListeners() {
             // Login Form
-            const loginForm = document.getElementById('login-form');
-            loginForm.addEventListener('submit', (e) => {
+            document.getElementById('login-form').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const inputPass = document.getElementById('login-password').value;
                 const storedPass = localStorage.getItem(STORAGE_KEYS.PASSWORD) || DEFAULT_PASSWORD;
@@ -599,7 +746,7 @@
                     document.getElementById('login-screen').classList.add('hidden');
                     document.getElementById('app-container').classList.remove('hidden');
                     renderCards();
-                    showToast('Bem-vinda de volta! Painel desbloqueado.', 'success');
+                    showToast('Bem-vinda de volta, Erica! Painel desbloqueado.', 'success');
                 } else {
                     errorMsg.classList.remove('hidden');
                     document.getElementById('login-password').focus();
@@ -613,7 +760,7 @@
             });
 
             // Form de Alterar Senha
-            document.getElementById('change-password-form').addEventListener('submit', (e) => {
+            document.getElementById('change-password-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const oldPass = document.getElementById('old-password').value;
                 const securityAnswer = document.getElementById('security-answer').value.trim().toLowerCase();
@@ -623,7 +770,6 @@
 
                 const currentSavedPass = localStorage.getItem(STORAGE_KEYS.PASSWORD) || DEFAULT_PASSWORD;
 
-                // Validações
                 if (oldPass !== currentSavedPass) {
                     showModalError(errorBox, 'A senha antiga informada está incorreta.');
                     return;
@@ -641,10 +787,11 @@
                     return;
                 }
 
-                // Salva nova senha
+                // Salva nova senha localmente e na nuvem
                 localStorage.setItem(STORAGE_KEYS.PASSWORD, newPass);
+                await persistAllData();
                 closeChangePasswordModal();
-                showToast('Senha alterada com sucesso!', 'success');
+                showToast('Senha alterada e sincronizada com sucesso!', 'success');
             });
 
             // Abas de Frequência
@@ -682,10 +829,10 @@
             });
 
             // Confirmação de Exclusão
-            document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+            document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
                 if (cardToDeleteId) {
                     cards = cards.filter(c => c.id !== cardToDeleteId);
-                    saveCardsToStorage();
+                    await persistAllData();
                     renderCards();
                     closeDeleteModal();
                     showToast('Card excluído com sucesso.', 'info');
@@ -693,23 +840,26 @@
             });
         }
 
-        function lockApp() {
+        // =====================================================================
+        // FUNÇÕES EXPOSTAS GLOBALMENTE (PARA ONCLICK / ONSUBMIT NO HTML)
+        // =====================================================================
+        window.lockApp = function () {
             document.getElementById('app-container').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
             document.getElementById('login-error').classList.add('hidden');
             document.getElementById('login-password').value = '';
             showToast('Tela bloqueada com segurança.', 'info');
-        }
+        };
 
-        function openChangePasswordModal() {
+        window.openChangePasswordModal = function () {
             document.getElementById('change-password-form').reset();
             document.getElementById('password-modal-error').classList.add('hidden');
             document.getElementById('password-modal').classList.remove('hidden');
-        }
+        };
 
-        function closeChangePasswordModal() {
+        window.closeChangePasswordModal = function () {
             document.getElementById('password-modal').classList.add('hidden');
-        }
+        };
 
         function showModalError(element, message) {
             element.textContent = message;
@@ -735,7 +885,6 @@
             const emptyState = document.getElementById('empty-state');
             const counter = document.getElementById('cards-counter');
 
-            // Filtragem
             const filteredCards = cards.filter(card => {
                 const matchesFreq = activeFrequency === 'Todas' || card.frequency === activeFrequency;
                 const matchesUrgency = urgencyFilter === 'all' || card.urgency === urgencyFilter;
@@ -759,7 +908,6 @@
             emptyState.classList.add('hidden');
             emptyState.classList.remove('flex');
 
-            // Configurações visuais por cor de urgência
             const urgencyStyles = {
                 green: {
                     cardBg: 'bg-emerald-50/40',
@@ -800,7 +948,7 @@
                     <div class="h-2 w-full ${style.topBar}"></div>
 
                     <div class="p-5 flex-1 flex flex-col">
-                        <!-- Cabeçalho do Card: Tag de Frequência + Data + Seletor Rápido de Cor -->
+                        <!-- Cabeçalho do Card -->
                         <div class="flex items-center justify-between gap-2 mb-3">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800">
@@ -920,39 +1068,39 @@
         // =====================================================================
         // AÇÕES INTERATIVAS NOS CARDS
         // =====================================================================
-        function changeCardUrgency(cardId, newUrgency) {
+        window.changeCardUrgency = async function (cardId, newUrgency) {
             const card = cards.find(c => c.id === cardId);
             if (card) {
                 card.urgency = newUrgency;
-                saveCardsToStorage();
                 renderCards();
+                await persistAllData();
                 const names = { green: 'Tranquilo (Verde)', yellow: 'Avisos (Amarelo)', red: 'Urgência (Vermelho)' };
                 showToast(`Urgência alterada para ${names[newUrgency]}.`, 'info');
             }
-        }
+        };
 
-        function toggleChecklistItem(cardId, itemId) {
+        window.toggleChecklistItem = async function (cardId, itemId) {
             const card = cards.find(c => c.id === cardId);
             if (card) {
                 const item = card.checklist.find(i => i.id === itemId);
                 if (item) {
                     item.done = !item.done;
-                    saveCardsToStorage();
                     renderCards();
+                    await persistAllData();
                 }
             }
-        }
+        };
 
-        function removeChecklistItem(cardId, itemId) {
+        window.removeChecklistItem = async function (cardId, itemId) {
             const card = cards.find(c => c.id === cardId);
             if (card) {
                 card.checklist = card.checklist.filter(i => i.id !== itemId);
-                saveCardsToStorage();
                 renderCards();
+                await persistAllData();
             }
-        }
+        };
 
-        function addQuickChecklistItem(event, cardId) {
+        window.addQuickChecklistItem = async function (event, cardId) {
             event.preventDefault();
             const input = event.target.querySelector('input');
             const text = input.value.trim();
@@ -965,15 +1113,15 @@
                     text: text,
                     done: false
                 });
-                saveCardsToStorage();
                 renderCards();
+                await persistAllData();
             }
-        }
+        };
 
         // =====================================================================
         // MODAL DE CRIAÇÃO E EDIÇÃO DE CARD
         // =====================================================================
-        function openCardModal(cardId = null) {
+        window.openCardModal = function (cardId = null) {
             const modal = document.getElementById('card-modal');
             const titleEl = document.getElementById('card-modal-title');
             const form = document.getElementById('card-form');
@@ -1003,13 +1151,13 @@
             renderModalChecklist();
             modal.classList.remove('hidden');
             document.getElementById('card-title').focus();
-        }
+        };
 
-        function closeCardModal() {
+        window.closeCardModal = function () {
             document.getElementById('card-modal').classList.add('hidden');
-        }
+        };
 
-        function addModalChecklistItem() {
+        window.addModalChecklistItem = function () {
             const input = document.getElementById('modal-checklist-input');
             const text = input.value.trim();
             if (!text) return;
@@ -1022,12 +1170,12 @@
             input.value = '';
             renderModalChecklist();
             input.focus();
-        }
+        };
 
-        function removeModalChecklistItem(id) {
+        window.removeModalChecklistItem = function (id) {
             modalChecklistItems = modalChecklistItems.filter(item => item.id !== id);
             renderModalChecklist();
-        }
+        };
 
         function renderModalChecklist() {
             const list = document.getElementById('modal-checklist-list');
@@ -1045,7 +1193,7 @@
             `).join('');
         }
 
-        function saveCardFromModal() {
+        async function saveCardFromModal() {
             const id = document.getElementById('card-id').value;
             const title = document.getElementById('card-title').value.trim();
             const frequency = document.getElementById('card-frequency').value;
@@ -1056,7 +1204,6 @@
             if (!title || !date) return;
 
             if (id) {
-                // Atualizar existente
                 const index = cards.findIndex(c => c.id === id);
                 if (index !== -1) {
                     cards[index] = {
@@ -1071,7 +1218,6 @@
                 }
                 showToast('Card atualizado com sucesso!', 'success');
             } else {
-                // Criar novo no topo
                 cards.unshift({
                     id: generateId(),
                     title,
@@ -1084,21 +1230,65 @@
                 showToast('Novo card criado com sucesso!', 'success');
             }
 
-            saveCardsToStorage();
             closeCardModal();
             renderCards();
+            await persistAllData();
         }
 
         // Modal de Exclusão
-        function openDeleteModal(cardId) {
+        window.openDeleteModal = function (cardId) {
             cardToDeleteId = cardId;
             document.getElementById('delete-modal').classList.remove('hidden');
-        }
+        };
 
-        function closeDeleteModal() {
+        window.closeDeleteModal = function () {
             cardToDeleteId = null;
             document.getElementById('delete-modal').classList.add('hidden');
-        }
+        };
+
+        // =====================================================================
+        // EXPORTAR / IMPORTAR BACKUP (.JSON)
+        // =====================================================================
+        window.exportBackupJSON = function () {
+            const payload = {
+                exportadoEm: new Date().toISOString(),
+                sistema: 'ES@2026 Rotina & Anotação',
+                cards: cards
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup-rotina-es-${getTodayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup baixado com sucesso!', 'success');
+        };
+
+        window.importBackupJSON = function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const importedCards = Array.isArray(parsed) ? parsed : parsed.cards;
+                    if (!Array.isArray(importedCards)) {
+                        throw new Error('Formato de arquivo inválido.');
+                    }
+                    cards = importedCards;
+                    renderCards();
+                    await persistAllData();
+                    showToast('Backup restaurado e sincronizado!', 'success');
+                } catch (err) {
+                    showToast('Erro ao ler arquivo de backup.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        };
 
         // =====================================================================
         // FUNÇÕES UTILITÁRIAS
@@ -1158,6 +1348,9 @@
                 setTimeout(() => toast.remove(), 300);
             }, 3000);
         }
+
+        // Inicia o sistema
+        initApp();
     </script>
 </body>
 </html>
