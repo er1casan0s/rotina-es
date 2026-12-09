@@ -151,6 +151,72 @@
                     </div>
                 </div>
             </div>
+            <!-- Abas principais -->
+<div class="flex items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl w-full sm:w-auto mb-6 overflow-x-auto">
+    <!-- NOVA ABA RESUMO (Inicia ativa) -->
+    <button type="button" data-main-tab="resumo" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition tab-active">📊 Resumo</button>
+    <button type="button" data-main-tab="rotina" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900">📋 Rotina & Anotações</button>
+    <button type="button" data-main-tab="metas" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900">🎯 Metas & Receitas</button>
+</div>
+
+<!-- ============ NOVO DASHBOARD (RESUMO) ============ -->
+<section id="section-resumo">
+    <h2 class="text-xl font-bold text-slate-800 mb-5">Visão Geral do Dia</h2>
+    
+    <!-- Cards de Resumo -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+        
+        <!-- Card 1: Tarefas -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+            </div>
+            <div>
+                <p class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Tarefas de Hoje</p>
+                <p id="dash-tasks-count" class="text-3xl font-bold text-slate-800">0</p>
+                <p class="text-xs text-slate-500 mt-1">pendentes na rotina diária</p>
+            </div>
+        </div>
+
+        <!-- Card 2: Contas -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+                <p class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Contas do Mês</p>
+                <p id="dash-bills-value" class="text-3xl font-bold text-slate-800">R$ 0,00</p>
+                <p class="text-xs text-slate-500 mt-1">a pagar neste mês</p>
+            </div>
+        </div>
+
+        <!-- Card 3: Metas -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center shrink-0">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </div>
+            <div>
+                <p class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Progresso das Metas</p>
+                <div class="flex items-end gap-2">
+                    <p id="dash-goals-progress" class="text-3xl font-bold text-slate-800">0%</p>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">concluído no total</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Atalhos Rápidos -->
+    <h3 class="text-lg font-bold text-slate-800 mb-3">Ações Rápidas</h3>
+    <div class="flex flex-wrap gap-3">
+        <button type="button" onclick="openCardModal()" class="px-4 py-2 bg-indigo-50 text-indigo-700 font-semibold text-sm rounded-xl hover:bg-indigo-100 transition border border-indigo-200/60 flex items-center gap-2"><span>📝</span> Nova Tarefa</button>
+        <button type="button" onclick="openCardModal(null, 'bill')" class="px-4 py-2 bg-emerald-50 text-emerald-700 font-semibold text-sm rounded-xl hover:bg-emerald-100 transition border border-emerald-200/60 flex items-center gap-2"><span>💸</span> Nova Conta</button>
+        <button type="button" onclick="openGoalModal('finance')" class="px-4 py-2 bg-teal-50 text-teal-700 font-semibold text-sm rounded-xl hover:bg-teal-100 transition border border-teal-200/60 flex items-center gap-2"><span>💰</span> Nova Meta</button>
+        <button type="button" onclick="openGoalModal('recipe')" class="px-4 py-2 bg-orange-50 text-orange-700 font-semibold text-sm rounded-xl hover:bg-orange-100 transition border border-orange-200/60 flex items-center gap-2"><span>🍰</span> Nova Receita</button>
+    </div>
+</section>
+
+<!-- ============ ROTINA (Oculte por padrão) ============ -->
+<section id="section-rotina" class="hidden">
 
             <!-- Abas principais -->
             <div class="flex items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl w-full sm:w-auto mb-6">
@@ -575,7 +641,7 @@
         let urgencyFilter = 'all';
         let modalChecklistItems = [];
         let cardToDeleteId = null;
-        let mainTab = 'rotina';
+        let mainTab = 'resumo';
 
         let db = null;
         let userDocRef = null;
@@ -847,6 +913,7 @@
                     renderCards(); 
                     renderGoals();
                     updateAlertsDashboard();
+                    updateDashboard();
                     showToast('Bem-vinda de volta, Erica!', 'success');
                 } else {
                     errorEl.classList.remove('hidden');
@@ -1046,13 +1113,20 @@
         }
 
         function updateMainTabsUI() {
-            document.querySelectorAll('.main-tab').forEach(btn => {
-                const isActive = btn.getAttribute('data-main-tab') === mainTab;
-                btn.className = 'main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition ' + (isActive ? 'tab-active' : 'text-slate-600 hover:text-slate-900');
-            });
-            document.getElementById('section-rotina').classList.toggle('hidden', mainTab !== 'rotina');
-            document.getElementById('section-metas').classList.toggle('hidden', mainTab !== 'metas');
-        }
+    document.querySelectorAll('.main-tab').forEach(btn => {
+        const isActive = btn.getAttribute('data-main-tab') === mainTab;
+        btn.className = 'main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition ' + (isActive ? 'tab-active' : 'text-slate-600 hover:text-slate-900');
+    });
+    // Mostra ou esconde as seções corretamente
+    document.getElementById('section-resumo').classList.toggle('hidden', mainTab !== 'resumo');
+    document.getElementById('section-rotina').classList.toggle('hidden', mainTab !== 'rotina');
+    document.getElementById('section-metas').classList.toggle('hidden', mainTab !== 'metas');
+    
+    // Se estiver na aba resumo, calcula os valores
+    if (mainTab === 'resumo') {
+        updateDashboard();
+    }
+}
 
         function updateFrequencyTabsUI() {
             document.querySelectorAll('.freq-tab').forEach(btn => {
@@ -1060,6 +1134,59 @@
                 btn.className = 'freq-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold transition ' + (isActive ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900');
             });
         }
+
+        function updateDashboard() {
+    let pendingTasks = 0;
+    let billsThisMonth = 0;
+    let totalSaved = 0;
+    let totalGoals = 0;
+
+    const today = new Date();
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
+
+    cards.forEach(card => {
+        // Conta tarefas diárias pendentes
+        if (card.frequency === 'Diária' && !isCardCompleted(card)) {
+            if (card.checklist && card.checklist.length > 0) {
+                pendingTasks += card.checklist.filter(t => !t.done).length;
+            } else if (!card.completed) {
+                pendingTasks++;
+            }
+        }
+
+        // Soma contas do mês atual que não foram pagas
+        if (card.kind === 'bill' && !isCardCompleted(card) && card.date) {
+            const cardDate = new Date(card.date + 'T12:00:00');
+            if (cardDate.getMonth() === currentMonth && cardDate.getFullYear() === currentYear) {
+                billsThisMonth += Number(card.bill.totalValue) || 0;
+            }
+        }
+    });
+
+    // Soma progresso de metas (financeiras e de escrita)
+    goals.forEach(goal => {
+        if (goal.type === 'finance') {
+            totalSaved += goal.saved;
+            totalGoals += goal.total;
+        } else if (goal.type === 'book') {
+            totalSaved += goal.current;
+            totalGoals += goal.total;
+        }
+    });
+
+    const formatBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const goalPercent = totalGoals > 0 ? Math.round((totalSaved / totalGoals) * 100) : 0;
+
+    // Atualiza os elementos na tela
+    const elTasks = document.getElementById('dash-tasks-count');
+    const elBills = document.getElementById('dash-bills-value');
+    const elGoals = document.getElementById('dash-goals-progress');
+
+    if(elTasks) elTasks.textContent = pendingTasks;
+    if(elBills) elBills.textContent = formatBRL(billsThisMonth);
+    if(elGoals) elGoals.textContent = `${goalPercent}%`;
+}
 
         // ================= RENDER CARDS =================
         function renderCards() {
