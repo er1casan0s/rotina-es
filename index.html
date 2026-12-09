@@ -195,6 +195,15 @@
                     </div>
                 </div>
 
+                <!-- PAINEL FINANCEIRO -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm mb-8">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <h3 class="text-lg font-bold text-slate-800">💼 Minhas Finanças</h3>
+                        <button type="button" onclick="openFinanceModal()" class="px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/60 rounded-xl transition">✏️ Renda e saldos</button>
+                    </div>
+                    <div id="finance-panel-body"></div>
+                </div>
+
                 <h3 class="text-lg font-bold text-slate-800 mb-3">Ações Rápidas</h3>
                 <div class="flex flex-wrap gap-3">
                     <button type="button" onclick="openCardModal()" class="px-4 py-2 bg-indigo-50 text-indigo-700 font-semibold text-sm rounded-xl hover:bg-indigo-100 transition border border-indigo-200/60 flex items-center gap-2"><span>📝</span> Nova Tarefa</button>
@@ -602,6 +611,36 @@
         </div>
     </div>
 
+    <!-- ============ MODAL FINANÇAS ============ -->
+    <div id="finance-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden my-auto">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-800">💼 Renda e Saldos</h2>
+                <button type="button" onclick="closeFinanceModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-200/60 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="finance-form" class="p-6 space-y-5">
+                <div>
+                    <label for="finance-income" class="block text-sm font-semibold text-slate-700 mb-1">Renda mensal (R$)</label>
+                    <input type="number" id="finance-income" step="0.01" min="0" placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-semibold text-slate-700">Saldos que tenho hoje</label>
+                        <button type="button" onclick="addFinanceAccountRow()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">+ Adicionar</button>
+                    </div>
+                    <div id="finance-accounts-list" class="space-y-2 max-h-56 overflow-y-auto custom-scrollbar"></div>
+                    <p class="text-xs text-slate-500 mt-2">Ex.: conta corrente, poupança, dinheiro na carteira.</p>
+                </div>
+                <div class="pt-1 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closeFinanceModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- ============ JAVASCRIPT ============ -->
@@ -625,7 +664,8 @@
             CARDS: 'es2026_rotina_cards',
             GOALS: 'es2026_rotina_goals',
             INITIALIZED: 'es2026_rotina_initialized',
-            DIRTY: 'es2026_rotina_dirty'
+            DIRTY: 'es2026_rotina_dirty',
+            FINANCE: 'es2026_rotina_finance'
         };
 
         const DEFAULT_PASSWORD = '@Es918273';
@@ -633,6 +673,7 @@
 
         let cards = [];
         let goals = [];
+        let finance = { income: 0, accounts: [] };
         let activeFrequency = 'Todas';
         let searchQuery = '';
         let urgencyFilter = 'all';
@@ -718,6 +759,7 @@
                     if (data.securityAnswer) localStorage.setItem(STORAGE_KEYS.SECURITY_ANSWER, data.securityAnswer);
                     if (Array.isArray(data.cards)) { cards = data.cards; localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cards)); }
                     if (Array.isArray(data.goals)) { goals = data.goals; localStorage.setItem(STORAGE_KEYS.GOALS, JSON.stringify(goals)); }
+                    if (data.finance && typeof data.finance === 'object') { finance = normalizeFinance(data.finance); localStorage.setItem(STORAGE_KEYS.FINANCE, JSON.stringify(finance)); }
                     localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
                     const promotedCount = applyAutoRollover();
                     if (!document.getElementById('app-container').classList.contains('hidden')) { 
@@ -782,6 +824,7 @@
                 if (savedGoals) { try { goals = JSON.parse(savedGoals); } catch(e) { goals = []; } }
             }
             cards = cards.map(c => ({ kind: 'note', ...c }));
+            try { finance = normalizeFinance(JSON.parse(localStorage.getItem(STORAGE_KEYS.FINANCE) || 'null')); } catch (e) { finance = normalizeFinance(null); }
             const promotedLocal = applyAutoRollover();
             if (promotedLocal > 0) {
                 saveAllToLocal();
@@ -793,6 +836,7 @@
             try {
                 localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cards));
                 localStorage.setItem(STORAGE_KEYS.GOALS, JSON.stringify(goals));
+                localStorage.setItem(STORAGE_KEYS.FINANCE, JSON.stringify(finance));
             } catch (err) {
                 console.error('Erro ao salvar no navegador:', err);
                 showToast('Não consegui salvar neste navegador (armazenamento cheio ou bloqueado).', 'error');
@@ -807,7 +851,7 @@
                     updateCloudStatus('syncing', 'Sincronizando...');
                     // JSON remove valores "undefined", que o Firestore rejeita
                     const payload = JSON.parse(JSON.stringify({
-                        cards, goals,
+                        cards, goals, finance,
                         password: getStoredPassword(),
                         securityAnswer: getStoredSecurityAnswer(),
                         updatedAt: Date.now()
@@ -957,7 +1001,7 @@
                 if (card.kind === 'bill' && !isCardCompleted(card) && card.date) {
                     const cardDate = new Date(card.date + 'T12:00:00');
                     if (cardDate.getMonth() === currentMonth && cardDate.getFullYear() === currentYear) {
-                        billsThisMonth += Number(card.bill.totalValue) || 0;
+                        billsThisMonth += getBillInstallmentValue(card);
                     }
                 }
             });
@@ -982,6 +1026,7 @@
             if(elTasks) elTasks.textContent = pendingTasks;
             if(elBills) elBills.textContent = formatBRL(billsThisMonth);
             if(elGoals) elGoals.textContent = `${goalPercent}%`;
+            renderFinancePanel();
         }
 
         function setupEventListeners() {
@@ -1961,6 +2006,146 @@
             </article>`;
         }
 
+        // ================= FINANÇAS (renda e saldos) =================
+        function normalizeFinance(f) {
+            const s = (f && typeof f === 'object') ? f : {};
+            const accs = Array.isArray(s.accounts) ? s.accounts : [];
+            return {
+                income: Number(s.income) || 0,
+                accounts: accs.map(a => ({ id: a.id || generateId(), name: String(a.name || 'Saldo'), balance: Number(a.balance) || 0 }))
+            };
+        }
+
+        // Valor que pesa no mês: a parcela (total ÷ nº de parcelas), não o total da dívida
+        function getBillInstallmentValue(card) {
+            const b = (card && card.bill) || {};
+            const inst = Number(b.installments) || 1;
+            return (Number(b.totalValue) || 0) / inst;
+        }
+
+        function renderFinancePanel() {
+            const box = document.getElementById('finance-panel-body'); if (!box) return;
+            const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const income = Number(finance.income) || 0;
+            const accounts = finance.accounts || [];
+            const balance = accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+
+            if (income <= 0 && accounts.length === 0) {
+                box.innerHTML = `<div class="text-center py-5">
+                    <p class="text-sm text-slate-500 mb-3 max-w-md mx-auto">Informe sua renda mensal e seus saldos para ver se dá para pagar as contas do mês.</p>
+                    <button type="button" onclick="openFinanceModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">Informar renda e saldos</button>
+                </div>`;
+                return;
+            }
+
+            const now = new Date();
+            const limit = now.getFullYear() * 12 + now.getMonth();
+            const pending = cards
+                .filter(c => c.kind === 'bill' && !isCardCompleted(c) && c.date)
+                .filter(c => { const d = new Date(c.date + 'T12:00:00'); return d.getFullYear() * 12 + d.getMonth() <= limit; })
+                .sort((a, b) => a.date.localeCompare(b.date));
+            const totalPending = pending.reduce((s, c) => s + getBillInstallmentValue(c), 0);
+            const after = balance - totalPending;
+
+            const tile = (label, value, cls) => `<div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">${label}</p>
+                <p class="text-xl font-bold ${cls || 'text-slate-800'} mt-1">${value}</p></div>`;
+
+            const chips = accounts.map(a => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-xs text-slate-600">${escapeHTML(a.name)}: <strong class="text-slate-800">${fmt(Number(a.balance) || 0)}</strong></span>`).join('');
+
+            let banner;
+            if (pending.length === 0) {
+                banner = `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium p-3.5">🎉 Nenhuma conta pendente neste mês.</div>`;
+            } else if (after >= 0) {
+                banner = `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium p-3.5">✅ Seu saldo cobre todas as contas pendentes e ainda sobram <strong>${fmt(after)}</strong>.</div>`;
+            } else {
+                banner = `<div class="rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium p-3.5">⚠️ Faltam <strong>${fmt(-after)}</strong> para cobrir todas as contas pendentes.</div>`;
+            }
+
+            let bar = '';
+            if (income > 0 && totalPending > 0) {
+                const pct = Math.round((totalPending / income) * 100);
+                const color = pct < 50 ? 'bg-emerald-500' : (pct < 80 ? 'bg-amber-400' : 'bg-rose-500');
+                bar = `<div>
+                    <div class="flex items-center justify-between text-xs text-slate-500 mb-1.5"><span>Contas pendentes comprometem da renda mensal</span><strong class="text-slate-700">${pct}%</strong></div>
+                    <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${color} rounded-full" style="width:${Math.min(pct, 100)}%"></div></div>
+                </div>`;
+            }
+
+            let run = balance;
+            const rows = pending.map(c => {
+                const v = getBillInstallmentValue(c);
+                run -= v;
+                const days = getDaysRemaining(c.date);
+                const short = formatDateBR(c.date).slice(0, 5);
+                const when = days < 0 ? `atrasada (${short})` : (days === 0 ? 'vence hoje' : (days === 1 ? 'vence amanhã' : `vence ${short}`));
+                const ok = run >= 0;
+                return `<li class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 last:border-0">
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-slate-800 truncate">${escapeHTML(c.title)}</p>
+                        <p class="text-xs ${days < 0 ? 'text-rose-600 font-semibold' : 'text-slate-500'}">${when}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-sm font-bold text-slate-800">${fmt(v)}</p>
+                        <p class="text-[11px] font-semibold ${ok ? 'text-emerald-600' : 'text-rose-600'}">${ok ? 'sobra ' + fmt(run) : 'falta ' + fmt(-run)}</p>
+                    </div>
+                </li>`;
+            }).join('');
+
+            box.innerHTML = `
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+                    ${tile('Renda mensal', fmt(income))}
+                    ${tile('Saldo disponível', fmt(balance), balance < 0 ? 'text-rose-600' : 'text-slate-800')}
+                    ${tile('A pagar (mês + atrasadas)', fmt(totalPending))}
+                    ${tile('Saldo após pagar tudo', fmt(after), after < 0 ? 'text-rose-600' : 'text-emerald-600')}
+                </div>
+                ${chips ? `<div class="flex flex-wrap gap-2 mb-4">${chips}</div>` : ''}
+                <div class="space-y-4">
+                    ${banner}
+                    ${bar}
+                    ${rows ? `<div>
+                        <p class="text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">Ordem de pagamento por vencimento</p>
+                        <p class="text-xs text-slate-400 mb-1">O saldo mostrado é o que resta depois de pagar cada conta, na ordem.</p>
+                        <ul class="max-h-72 overflow-y-auto custom-scrollbar pr-1">${rows}</ul>
+                    </div>` : ''}
+                </div>`;
+        }
+
+        window.addFinanceAccountRow = (name = '', balance = '') => {
+            const list = document.getElementById('finance-accounts-list');
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2';
+            row.innerHTML = `<input type="text" placeholder="Ex.: Conta corrente" class="fin-name flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm">
+                <input type="number" step="0.01" placeholder="0,00" class="fin-balance w-28 px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm">
+                <button type="button" title="Remover" class="fin-remove p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">✕</button>`;
+            row.querySelector('.fin-name').value = name;
+            row.querySelector('.fin-balance').value = balance;
+            row.querySelector('.fin-remove').addEventListener('click', () => row.remove());
+            list.appendChild(row);
+        };
+        window.openFinanceModal = () => {
+            document.getElementById('finance-income').value = finance.income || '';
+            document.getElementById('finance-accounts-list').innerHTML = '';
+            if (finance.accounts.length) finance.accounts.forEach(a => addFinanceAccountRow(a.name, a.balance));
+            else addFinanceAccountRow();
+            document.getElementById('finance-modal').classList.remove('hidden');
+        };
+        window.closeFinanceModal = () => document.getElementById('finance-modal').classList.add('hidden');
+        document.getElementById('finance-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const accounts = [];
+            document.querySelectorAll('#finance-accounts-list > div').forEach(row => {
+                const raw = row.querySelector('.fin-balance').value;
+                if (raw === '') return;
+                accounts.push({ id: generateId(), name: row.querySelector('.fin-name').value.trim() || 'Saldo', balance: Number(raw) || 0 });
+            });
+            finance = normalizeFinance({ income: Number(document.getElementById('finance-income').value) || 0, accounts });
+            closeFinanceModal();
+            updateDashboard();
+            await persistAllData();
+            showToast('Renda e saldos salvos!', 'success');
+        });
+
         window.exportBackupJSON = () => {
             const normalizedGoals = goals.map(g => {
                 if (g.type === 'finance') {
@@ -1972,7 +2157,7 @@
             const payload = {
                 exportedAt: new Date().toISOString(),
                 app: 'Rotina & Anotação ES@2026',
-                cards, goals: normalizedGoals,
+                cards, goals: normalizedGoals, finance,
                 password: getStoredPassword(),
                 securityAnswer: getStoredSecurityAnswer()
             };
@@ -1991,6 +2176,7 @@
                     const p = JSON.parse(e.target.result);
                     if (p.cards) cards = p.cards.map(c => ({ kind: 'note', ...c }));
                     if (p.goals) goals = p.goals;
+                    if (p.finance) finance = normalizeFinance(p.finance);
                     if (p.password) localStorage.setItem(STORAGE_KEYS.PASSWORD, p.password);
                     if (p.securityAnswer) localStorage.setItem(STORAGE_KEYS.SECURITY_ANSWER, p.securityAnswer);
                     renderCards(); renderGoals(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
