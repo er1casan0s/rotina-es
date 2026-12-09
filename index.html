@@ -626,12 +626,25 @@
                     <input type="number" id="finance-income" step="0.01" min="0" placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm">
                 </div>
                 <div>
+                    <label for="finance-business" class="block text-sm font-semibold text-slate-700 mb-1">Renda do negócio — média por mês (R$)</label>
+                    <input type="number" id="finance-business" step="0.01" min="0" placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm">
+                    <p class="text-xs text-slate-500 mt-1">Ex.: quanto o No Pote de Cachorro Quente rende em média.</p>
+                </div>
+                <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="block text-sm font-semibold text-slate-700">Saldos que tenho hoje</label>
                         <button type="button" onclick="addFinanceAccountRow()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">+ Adicionar</button>
                     </div>
                     <div id="finance-accounts-list" class="space-y-2 max-h-56 overflow-y-auto custom-scrollbar"></div>
                     <p class="text-xs text-slate-500 mt-2">Ex.: conta corrente, poupança, dinheiro na carteira.</p>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-semibold text-slate-700">💵 Dinheiro a receber</label>
+                        <button type="button" onclick="addReceivableRow()" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800">+ Adicionar</button>
+                    </div>
+                    <div id="finance-receivables-list" class="space-y-2.5 max-h-64 overflow-y-auto custom-scrollbar"></div>
+                    <p class="text-xs text-slate-500 mt-2">Quem te deve, vendas fiadas, encomendas. A data é opcional.</p>
                 </div>
                 <div class="pt-1 flex items-center justify-end gap-2.5">
                     <button type="button" onclick="closeFinanceModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancelar</button>
@@ -673,7 +686,7 @@
 
         let cards = [];
         let goals = [];
-        let finance = { income: 0, accounts: [] };
+        let finance = { income: 0, businessIncome: 0, accounts: [], receivables: [] };
         let activeFrequency = 'Todas';
         let searchQuery = '';
         let urgencyFilter = 'all';
@@ -2012,7 +2025,9 @@
             const accs = Array.isArray(s.accounts) ? s.accounts : [];
             return {
                 income: Number(s.income) || 0,
-                accounts: accs.map(a => ({ id: a.id || generateId(), name: String(a.name || 'Saldo'), balance: Number(a.balance) || 0 }))
+                businessIncome: Number(s.businessIncome) || 0,
+                accounts: accs.map(a => ({ id: a.id || generateId(), name: String(a.name || 'Saldo'), balance: Number(a.balance) || 0 })),
+                receivables: (Array.isArray(s.receivables) ? s.receivables : []).map(r => ({ id: r.id || generateId(), name: String(r.name || 'A receber'), value: Number(r.value) || 0, date: r.date || '' }))
             };
         }
 
@@ -2026,41 +2041,75 @@
         function renderFinancePanel() {
             const box = document.getElementById('finance-panel-body'); if (!box) return;
             const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-            const income = Number(finance.income) || 0;
+            const income = (Number(finance.income) || 0) + (Number(finance.businessIncome) || 0);
             const accounts = finance.accounts || [];
+            const recvAll = finance.receivables || [];
             const balance = accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
 
-            if (income <= 0 && accounts.length === 0) {
+            if (income <= 0 && accounts.length === 0 && recvAll.length === 0) {
                 box.innerHTML = `<div class="text-center py-5">
-                    <p class="text-sm text-slate-500 mb-3 max-w-md mx-auto">Informe sua renda mensal e seus saldos para ver se dá para pagar as contas do mês.</p>
+                    <p class="text-sm text-slate-500 mb-3 max-w-md mx-auto">Informe sua renda, seus saldos e o que você tem a receber para ver se dá para pagar as contas do mês.</p>
                     <button type="button" onclick="openFinanceModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">Informar renda e saldos</button>
                 </div>`;
                 return;
             }
 
             const now = new Date();
-            const limit = now.getFullYear() * 12 + now.getMonth();
+            const mk = d => d.getFullYear() * 12 + d.getMonth();
+            const limit = mk(now);
             const pending = cards
                 .filter(c => c.kind === 'bill' && !isCardCompleted(c) && c.date)
-                .filter(c => { const d = new Date(c.date + 'T12:00:00'); return d.getFullYear() * 12 + d.getMonth() <= limit; })
-                .sort((a, b) => a.date.localeCompare(b.date));
+                .filter(c => mk(new Date(c.date + 'T12:00:00')) <= limit);
+            const recvMonth = recvAll.filter(r => r.date && mk(new Date(r.date + 'T12:00:00')) <= limit);
+            const recvLater = recvAll.filter(r => !recvMonth.includes(r));
             const totalPending = pending.reduce((s, c) => s + getBillInstallmentValue(c), 0);
-            const after = balance - totalPending;
+            const totalRecv = recvMonth.reduce((s, r) => s + (Number(r.value) || 0), 0);
+            const after = balance + totalRecv - totalPending;
+
+            const events = [
+                ...pending.map(c => ({ t: 'bill', date: c.date, v: -getBillInstallmentValue(c), title: c.title })),
+                ...recvMonth.map(r => ({ t: 'recv', id: r.id, date: r.date, v: Number(r.value) || 0, title: r.name }))
+            ].sort((x, y) => x.date.localeCompare(y.date) || ((y.v > 0) - (x.v > 0)));
+
+            let run = balance, minRun = balance;
+            const rows = events.map(ev => {
+                run += ev.v; if (run < minRun) minRun = run;
+                const days = getDaysRemaining(ev.date);
+                const short = formatDateBR(ev.date).slice(0, 5);
+                const isRecv = ev.t === 'recv';
+                const when = isRecv
+                    ? (days < 0 ? `a receber desde ${short}` : (days === 0 ? 'receber hoje' : `receber ${short}`))
+                    : (days < 0 ? `atrasada (${short})` : (days === 0 ? 'vence hoje' : (days === 1 ? 'vence amanhã' : `vence ${short}`)));
+                const late = days < 0 && !isRecv;
+                const ok = run >= 0;
+                return `<li class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 last:border-0">
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-slate-800 truncate">${isRecv ? '💵 ' : ''}${escapeHTML(ev.title)}</p>
+                        <p class="text-xs ${late ? 'text-rose-600 font-semibold' : 'text-slate-500'}">${when}${isRecv ? ` · <button type="button" onclick="markReceivableReceived('${ev.id}')" class="font-semibold text-emerald-700 hover:underline">Recebi</button>` : ''}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-sm font-bold ${isRecv ? 'text-emerald-600' : 'text-slate-800'}">${isRecv ? '+ ' : ''}${fmt(Math.abs(ev.v))}</p>
+                        <p class="text-[11px] font-semibold ${ok ? 'text-emerald-600' : 'text-rose-600'}">${ok ? 'sobra ' + fmt(run) : 'falta ' + fmt(-run)}</p>
+                    </div>
+                </li>`;
+            }).join('');
+
+            const laterHtml = recvLater.map(r => `<li class="flex items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-0">
+                    <div class="min-w-0"><p class="text-sm font-semibold text-slate-800 truncate">💵 ${escapeHTML(r.name)}</p>
+                    <p class="text-xs text-slate-500">${r.date ? 'receber ' + formatDateBR(r.date) : 'sem data'} · <button type="button" onclick="markReceivableReceived('${r.id}')" class="font-semibold text-emerald-700 hover:underline">Recebi</button></p></div>
+                    <p class="text-sm font-bold text-emerald-600 shrink-0">${fmt(Number(r.value) || 0)}</p></li>`).join('');
 
             const tile = (label, value, cls) => `<div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
                 <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">${label}</p>
                 <p class="text-xl font-bold ${cls || 'text-slate-800'} mt-1">${value}</p></div>`;
-
             const chips = accounts.map(a => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-xs text-slate-600">${escapeHTML(a.name)}: <strong class="text-slate-800">${fmt(Number(a.balance) || 0)}</strong></span>`).join('');
 
+            const box2 = (cls, txt) => `<div class="rounded-2xl ${cls} text-sm font-medium p-3.5">${txt}</div>`;
             let banner;
-            if (pending.length === 0) {
-                banner = `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium p-3.5">🎉 Nenhuma conta pendente neste mês.</div>`;
-            } else if (after >= 0) {
-                banner = `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium p-3.5">✅ Seu saldo cobre todas as contas pendentes e ainda sobram <strong>${fmt(after)}</strong>.</div>`;
-            } else {
-                banner = `<div class="rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium p-3.5">⚠️ Faltam <strong>${fmt(-after)}</strong> para cobrir todas as contas pendentes.</div>`;
-            }
+            if (events.length === 0) banner = box2('bg-emerald-50 border border-emerald-200 text-emerald-800', '🎉 Nenhuma conta pendente neste mês.');
+            else if (after < 0) banner = box2('bg-rose-50 border border-rose-200 text-rose-800', `⚠️ Faltam <strong>${fmt(-after)}</strong> para cobrir as contas pendentes, mesmo contando o que você tem a receber neste mês.`);
+            else if (minRun < 0) banner = box2('bg-amber-50 border border-amber-200 text-amber-800', `⏳ No total dá (sobram <strong>${fmt(after)}</strong>), mas o saldo fica negativo antes de você receber. Veja a ordem abaixo.`);
+            else banner = box2('bg-emerald-50 border border-emerald-200 text-emerald-800', `✅ Seu saldo cobre todas as contas pendentes e ainda sobram <strong>${fmt(after)}</strong>.`);
 
             let bar = '';
             if (income > 0 && totalPending > 0) {
@@ -2072,44 +2121,56 @@
                 </div>`;
             }
 
-            let run = balance;
-            const rows = pending.map(c => {
-                const v = getBillInstallmentValue(c);
-                run -= v;
-                const days = getDaysRemaining(c.date);
-                const short = formatDateBR(c.date).slice(0, 5);
-                const when = days < 0 ? `atrasada (${short})` : (days === 0 ? 'vence hoje' : (days === 1 ? 'vence amanhã' : `vence ${short}`));
-                const ok = run >= 0;
-                return `<li class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 last:border-0">
-                    <div class="min-w-0">
-                        <p class="text-sm font-semibold text-slate-800 truncate">${escapeHTML(c.title)}</p>
-                        <p class="text-xs ${days < 0 ? 'text-rose-600 font-semibold' : 'text-slate-500'}">${when}</p>
-                    </div>
-                    <div class="text-right shrink-0">
-                        <p class="text-sm font-bold text-slate-800">${fmt(v)}</p>
-                        <p class="text-[11px] font-semibold ${ok ? 'text-emerald-600' : 'text-rose-600'}">${ok ? 'sobra ' + fmt(run) : 'falta ' + fmt(-run)}</p>
-                    </div>
-                </li>`;
-            }).join('');
-
             box.innerHTML = `
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-3">
                     ${tile('Renda mensal', fmt(income))}
                     ${tile('Saldo disponível', fmt(balance), balance < 0 ? 'text-rose-600' : 'text-slate-800')}
+                    ${tile('A receber (mês)', fmt(totalRecv), 'text-emerald-600')}
                     ${tile('A pagar (mês + atrasadas)', fmt(totalPending))}
-                    ${tile('Saldo após pagar tudo', fmt(after), after < 0 ? 'text-rose-600' : 'text-emerald-600')}
+                    ${tile('Saldo após tudo', fmt(after), after < 0 ? 'text-rose-600' : 'text-emerald-600')}
                 </div>
                 ${chips ? `<div class="flex flex-wrap gap-2 mb-4">${chips}</div>` : ''}
                 <div class="space-y-4">
                     ${banner}
                     ${bar}
                     ${rows ? `<div>
-                        <p class="text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">Ordem de pagamento por vencimento</p>
-                        <p class="text-xs text-slate-400 mb-1">O saldo mostrado é o que resta depois de pagar cada conta, na ordem.</p>
+                        <p class="text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">Ordem por data (contas e recebimentos)</p>
+                        <p class="text-xs text-slate-400 mb-1">O saldo mostrado é o que resta depois de cada item, na ordem.</p>
                         <ul class="max-h-72 overflow-y-auto custom-scrollbar pr-1">${rows}</ul>
+                    </div>` : ''}
+                    ${laterHtml ? `<div>
+                        <p class="text-xs font-bold text-slate-600 uppercase tracking-wide mb-1">A receber depois / sem data</p>
+                        <ul>${laterHtml}</ul>
                     </div>` : ''}
                 </div>`;
         }
+
+        window.markReceivableReceived = async (id) => {
+            const r = finance.receivables.find(x => x.id === id); if (!r) return;
+            const v = Number(r.value) || 0;
+            if (!finance.accounts.length) finance.accounts.push({ id: generateId(), name: 'Saldo', balance: 0 });
+            const acc = finance.accounts[0];
+            acc.balance = (Number(acc.balance) || 0) + v;
+            finance.receivables = finance.receivables.filter(x => x.id !== id);
+            updateDashboard();
+            await persistAllData();
+            showToast(`${v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} somado ao saldo "${acc.name}".`, 'success');
+        };
+
+        window.addReceivableRow = (name = '', value = '', date = '') => {
+            const list = document.getElementById('finance-receivables-list');
+            const row = document.createElement('div');
+            row.className = 'flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70';
+            row.innerHTML = `<input type="text" placeholder="Ex.: Fiado do João" class="rec-name w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm">
+                <input type="number" step="0.01" placeholder="Valor" class="rec-value flex-1 min-w-[6rem] px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm">
+                <input type="date" class="rec-date flex-1 min-w-[8rem] px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm">
+                <button type="button" title="Remover" class="rec-remove p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">✕</button>`;
+            row.querySelector('.rec-name').value = name;
+            row.querySelector('.rec-value').value = value;
+            row.querySelector('.rec-date').value = date;
+            row.querySelector('.rec-remove').addEventListener('click', () => row.remove());
+            list.appendChild(row);
+        };
 
         window.addFinanceAccountRow = (name = '', balance = '') => {
             const list = document.getElementById('finance-accounts-list');
@@ -2125,6 +2186,9 @@
         };
         window.openFinanceModal = () => {
             document.getElementById('finance-income').value = finance.income || '';
+            document.getElementById('finance-business').value = finance.businessIncome || '';
+            document.getElementById('finance-receivables-list').innerHTML = '';
+            finance.receivables.forEach(r => addReceivableRow(r.name, r.value, r.date));
             document.getElementById('finance-accounts-list').innerHTML = '';
             if (finance.accounts.length) finance.accounts.forEach(a => addFinanceAccountRow(a.name, a.balance));
             else addFinanceAccountRow();
@@ -2139,7 +2203,17 @@
                 if (raw === '') return;
                 accounts.push({ id: generateId(), name: row.querySelector('.fin-name').value.trim() || 'Saldo', balance: Number(raw) || 0 });
             });
-            finance = normalizeFinance({ income: Number(document.getElementById('finance-income').value) || 0, accounts });
+            const receivables = [];
+            document.querySelectorAll('#finance-receivables-list > div').forEach(row => {
+                const raw = row.querySelector('.rec-value').value;
+                if (raw === '') return;
+                receivables.push({ id: generateId(), name: row.querySelector('.rec-name').value.trim() || 'A receber', value: Number(raw) || 0, date: row.querySelector('.rec-date').value });
+            });
+            finance = normalizeFinance({
+                income: Number(document.getElementById('finance-income').value) || 0,
+                businessIncome: Number(document.getElementById('finance-business').value) || 0,
+                accounts, receivables
+            });
             closeFinanceModal();
             updateDashboard();
             await persistAllData();
