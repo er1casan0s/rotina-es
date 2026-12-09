@@ -790,8 +790,13 @@
         }
 
         function saveAllToLocal() {
-            localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cards));
-            localStorage.setItem(STORAGE_KEYS.GOALS, JSON.stringify(goals));
+            try {
+                localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cards));
+                localStorage.setItem(STORAGE_KEYS.GOALS, JSON.stringify(goals));
+            } catch (err) {
+                console.error('Erro ao salvar no navegador:', err);
+                showToast('Não consegui salvar neste navegador (armazenamento cheio ou bloqueado).', 'error');
+            }
         }
 
         async function persistAllData() {
@@ -877,6 +882,9 @@
         }
 
         function updateAlertsDashboard() {
+            try { _updateAlertsDashboardImpl(); } catch (err) { console.error('Erro em updateAlertsDashboard:', err); }
+        }
+        function _updateAlertsDashboardImpl() {
             const dashboard = document.getElementById('alert-dashboard');
             const messagesDiv = document.getElementById('alert-messages');
             
@@ -925,6 +933,9 @@
         }
 
         function updateDashboard() {
+            try { _updateDashboardImpl(); } catch (err) { console.error('Erro em updateDashboard:', err); }
+        }
+        function _updateDashboardImpl() {
             let pendingTasks = 0;
             let billsThisMonth = 0;
             let totalSaved = 0;
@@ -1219,7 +1230,7 @@
         // ================= DRAG AND DROP (SORTABLEJS) =================
         function initSortable() {
             const grid = document.getElementById('cards-grid');
-            if (!grid) return;
+            if (!grid || typeof Sortable === 'undefined') return;
             if(sortableInstance) sortableInstance.destroy();
             sortableInstance = new Sortable(grid, {
                 animation: 150,
@@ -1259,7 +1270,23 @@
         }
 
         // ================= RENDER CARDS =================
+        function normalizeCard(c) {
+            if (!c || typeof c !== 'object') return null;
+            if (!c.id) c.id = generateId();
+            if (!c.kind) c.kind = 'note';
+            c.title = c.title == null ? '' : String(c.title);
+            if (!Array.isArray(c.checklist)) c.checklist = [];
+            c.checklist = c.checklist.filter(i => i != null).map(i => (typeof i === 'object' ? { ...i, text: String(i.text == null ? '' : i.text) } : { id: generateId(), text: String(i), done: false }));
+            if (c.notes == null) c.notes = '';
+            if (!c.frequency) c.frequency = 'Mensal';
+            if (!c.urgency) c.urgency = 'green';
+            return c;
+        }
+
         function renderCards() {
+            try { _renderCardsImpl(); } catch (err) { console.error('Erro em renderCards:', err); }
+        }
+        function _renderCardsImpl() {
             const grid = document.getElementById('cards-grid');
             const emptyState = document.getElementById('empty-state');
             const counter = document.getElementById('cards-counter');
@@ -1270,6 +1297,7 @@
                 red: { border:'border-rose-200/90', cardBg:'bg-rose-50/25', topBar:'bg-rose-500', badgeBg:'bg-rose-100 text-rose-800 border-rose-200', progressBar:'bg-rose-500', label:'Urgência' }
             };
 
+            cards = cards.map(normalizeCard).filter(Boolean);
             const filtered = cards.filter(card => {
                 const matchesFreq = activeFrequency === 'Todas' || card.frequency === activeFrequency;
                 const matchesUrgency = urgencyFilter === 'all' || card.urgency === urgencyFilter;
@@ -1745,6 +1773,9 @@
         }
 
         function renderGoals() {
+            try { _renderGoalsImpl(); } catch (err) { console.error('Erro em renderGoals:', err); }
+        }
+        function _renderGoalsImpl() {
             const grid = document.getElementById('goals-grid');
             const emptyState = document.getElementById('goals-empty-state');
             const counter = document.getElementById('goals-counter');
