@@ -986,8 +986,11 @@
                                 <span class="text-xs font-semibold ${cardDone?'line-through text-slate-400':'text-slate-700'}">Marcar como concluída</span>
                             </label>
                         `}
-                        <ul class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar mb-3">
-                            ${card.checklist.map(item => `
+                            <ul class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar mb-3">
+                            ${card.checklist
+                                .slice() // Cria uma cópia para não bugar a ordem salva no Firebase/LocalStorage
+                                .sort((a, b) => Number(a.done) - Number(b.done)) // Ordena: false (0) primeiro, true (1) depois
+                                .map(item => `
                                 <li class="group flex items-center justify-between gap-2 bg-white/90 hover:bg-white px-2.5 py-1.5 rounded-xl border border-slate-200/70 transition">
                                     <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
                                         <input type="checkbox" ${item.done?'checked':''} onchange="toggleChecklistItem('${card.id}','${item.id}')" class="w-4 h-4 rounded text-indigo-600 border-slate-300 cursor-pointer shrink-0">
