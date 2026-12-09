@@ -502,7 +502,7 @@
                     </div>
                 </div>
 
-                <!-- CAMPOS DE RECEITA CULINÁRIA ATUALIZADOS -->
+                <!-- CAMPOS DE RECEITA CULINÁRIA -->
                 <div id="goal-recipe-fields" class="hidden space-y-4">
                     <div>
                         <label for="goal-rec-title" class="block text-sm font-semibold text-slate-700 mb-1">Nome da Receita * <span class="text-xs text-slate-400 font-normal">(Pode usar emojis)</span></label>
@@ -525,7 +525,6 @@
                         <textarea id="goal-rec-ingredients" rows="3" placeholder="Ex: 3 ovos, 2 cenouras, 1 copo de óleo..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm resize-none"></textarea>
                     </div>
 
-                    <!-- NOVO: Modo de Preparo em Passos -->
                     <div>
                         <label class="block text-sm font-semibold text-slate-700 mb-1">Modo de Preparo (Passos)</label>
                         <div class="flex gap-2 mb-2">
@@ -636,10 +635,10 @@
         let searchQuery = '';
         let urgencyFilter = 'all';
         let modalChecklistItems = [];
-        let modalStepsItems = []; // NOVO: Para as receitas
+        let modalStepsItems = []; 
         let cardToDeleteId = null;
         let mainTab = 'resumo';
-        let sortableInstance = null; // NOVO: Para o Drag and Drop
+        let sortableInstance = null; 
 
         let db = null;
         let userDocRef = null;
@@ -1003,7 +1002,6 @@
                 if (e.key === 'Enter') { e.preventDefault(); addModalChecklistItem(); }
             });
 
-            // Enter para adicionar passos na receita
             document.getElementById('modal-steps-input').addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') { e.preventDefault(); addModalStepItem(); }
             });
@@ -1204,7 +1202,6 @@
                 chosenClass: 'sortable-chosen',
                 onEnd: function (evt) {
                     const itemEl = evt.item;
-                    const toIndex = evt.newIndex;
                     
                     // Pega o ID do card arrastado
                     const cardId = itemEl.querySelector('button[onclick^="openDeleteModal"]') ? 
@@ -1221,12 +1218,10 @@
 
                     // Reorganiza o array 'cards' com base na nova ordem
                     const newCards = [];
-                    // Primeiro adiciona os que estão visíveis na ordem nova
                     newOrderIds.forEach(id => {
                         const c = cards.find(x => x.id === id);
                         if(c) newCards.push(c);
                     });
-                    // Depois adiciona os que estavam escondidos pelos filtros
                     cards.forEach(c => {
                         if(!newOrderIds.includes(c.id)) newCards.push(c);
                     });
@@ -1273,7 +1268,6 @@
                 return renderNoteCard(card, urgencyStyles);
             }).join('');
 
-            // Reinicia o Sortable após renderizar os cards
             initSortable();
         }
 
@@ -1590,7 +1584,6 @@
                 </li>`).join('');
         }
 
-        // NOVO: Funções para os passos da receita
         window.addModalStepItem = () => {
             const i = document.getElementById('modal-steps-input'); const t = i.value.trim(); if (!t) return;
             modalStepsItems.push({ id: generateId(), text: t }); 
@@ -1708,7 +1701,6 @@
             if (goals.length === 0) { grid.innerHTML=''; emptyState.classList.remove('hidden'); emptyState.classList.add('flex'); return; }
             emptyState.classList.add('hidden'); emptyState.classList.remove('flex');
             
-            // Ordena favoritos primeiro
             const sortedGoals = [...goals].sort((a, b) => {
                 if (a.isFavorite && !b.isFavorite) return -1;
                 if (!a.isFavorite && b.isFavorite) return 1;
