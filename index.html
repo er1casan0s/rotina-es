@@ -30,6 +30,18 @@
             animation: pulse-border 2s infinite;
             border-width: 2px;
         }
+
+        /* ESTILOS DO MENU DE 3 PONTINHOS */
+        .menu-dropdown {
+            transition: opacity 0.15s ease, transform 0.15s ease;
+            transform-origin: top right;
+        }
+        .menu-dropdown.hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+            display: block !important; /* Mantém no DOM para animação */
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-indigo-100 selection:text-indigo-900">
@@ -127,8 +139,8 @@
 
         <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
             
-            <!-- NOVO: DASHBOARD DE ALERTAS -->
-            <div id="alert-dashboard" class="hidden bg-white rounded-2xl shadow-sm border border-rose-200/80 p-4 sm:p-5 mb-6 animate-pulse-slow">
+            <!-- DASHBOARD DE ALERTAS -->
+            <div id="alert-dashboard" class="hidden bg-white rounded-2xl shadow-sm border border-rose-200/80 p-4 sm:p-5 mb-6">
                 <div class="flex items-start sm:items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
@@ -761,12 +773,12 @@
             return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         }
 
-        // ================= LÓGICA DE ALERTAS (NOVO) =================
+        // ================= LÓGICA DE ALERTAS =================
         function getDaysRemaining(dateString) {
             if (!dateString) return 999;
             const today = new Date();
             today.setHours(0,0,0,0);
-            const target = new Date(dateString + 'T12:00:00'); // Meio-dia para evitar problemas de fuso
+            const target = new Date(dateString + 'T12:00:00');
             target.setHours(0,0,0,0);
             const diffTime = target - today;
             return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -781,14 +793,12 @@
             let tasksPendingToday = 0;
 
             cards.forEach(card => {
-                // Verifica contas a pagar que vencem hoje ou amanhã e não estão pagas
                 if (card.kind === 'bill' && !isCardCompleted(card)) {
                     const days = getDaysRemaining(card.date);
                     if (days === 0) billsDueToday++;
                     if (days === 1) billsDueTomorrow++;
                 }
                 
-                // Verifica tarefas do checklist de hoje
                 if (card.frequency === 'Diária' && !isCardCompleted(card)) {
                     if (card.checklist && card.checklist.length > 0) {
                         tasksPendingToday += card.checklist.filter(t => !t.done).length;
@@ -831,7 +841,7 @@
                     document.getElementById('app-container').classList.remove('hidden');
                     renderCards(); 
                     renderGoals();
-                    updateAlertsDashboard(); // Atualiza alertas ao entrar
+                    updateAlertsDashboard();
                     showToast('Bem-vinda de volta, Erica!', 'success');
                 } else {
                     errorEl.classList.remove('hidden');
@@ -929,7 +939,7 @@
                 }
                 closeCardModal();
                 renderCards();
-                updateAlertsDashboard(); // Atualiza alertas após salvar
+                updateAlertsDashboard();
                 await persistAllData();
             });
 
@@ -1017,9 +1027,16 @@
                 cards = cards.filter(c => c.id !== cardToDeleteId);
                 closeDeleteModal();
                 renderCards();
-                updateAlertsDashboard(); // Atualiza alertas após excluir
+                updateAlertsDashboard();
                 await persistAllData();
                 showToast('Card excluído.', 'info');
+            });
+
+            // Fechar menus ao clicar fora
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.menu-dropdown') && !e.target.closest('button')) {
+                    document.querySelectorAll('.menu-dropdown').forEach(el => el.classList.add('hidden'));
+                }
             });
         }
 
@@ -1089,7 +1106,7 @@
             <article class="card-transition flex flex-col justify-between rounded-2xl border-2 ${style.border} ${style.cardBg} bg-white shadow-xs overflow-hidden ${cardDone ? 'opacity-85' : ''}">
                 <div class="h-2 w-full ${style.topBar}"></div>
                 <div class="p-5 flex-1 flex flex-col">
-                    <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center justify-between gap-2 mb-3 relative">
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800">${escapeHTML(card.frequency)}</span>
                             <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-white/80 px-2 py-0.5 rounded-lg border border-slate-200/80">
@@ -1097,12 +1114,31 @@
                                 ${formattedDate}
                             </span>
                         </div>
-                        <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200">
-                            <button type="button" onclick="changeCardUrgency('${card.id}','green')" class="w-4 h-4 rounded-full bg-emerald-500 transition transform hover:scale-125 ${card.urgency==='green'?'ring-2 ring-offset-1 ring-emerald-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
-                            <button type="button" onclick="changeCardUrgency('${card.id}','yellow')" class="w-4 h-4 rounded-full bg-amber-400 transition transform hover:scale-125 ${card.urgency==='yellow'?'ring-2 ring-offset-1 ring-amber-500 scale-110':'opacity-50 hover:opacity-100'}"></button>
-                            <button type="button" onclick="changeCardUrgency('${card.id}','red')" class="w-4 h-4 rounded-full bg-rose-500 transition transform hover:scale-125 ${card.urgency==='red'?'ring-2 ring-offset-1 ring-rose-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                        
+                        <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200">
+                                <button type="button" onclick="changeCardUrgency('${card.id}','green')" class="w-4 h-4 rounded-full bg-emerald-500 transition transform hover:scale-125 ${card.urgency==='green'?'ring-2 ring-offset-1 ring-emerald-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                                <button type="button" onclick="changeCardUrgency('${card.id}','yellow')" class="w-4 h-4 rounded-full bg-amber-400 transition transform hover:scale-125 ${card.urgency==='yellow'?'ring-2 ring-offset-1 ring-amber-500 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                                <button type="button" onclick="changeCardUrgency('${card.id}','red')" class="w-4 h-4 rounded-full bg-rose-500 transition transform hover:scale-125 ${card.urgency==='red'?'ring-2 ring-offset-1 ring-rose-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                            </div>
+                            
+                            <!-- MENU 3 PONTINHOS -->
+                            <div class="relative">
+                                <button type="button" onclick="toggleCardMenu(event, '${card.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
+                                </button>
+                                <div id="menu-${card.id}" class="menu-dropdown hidden absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-30 py-1">
+                                    <button type="button" onclick="openCardModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                                        ✏️ Editar
+                                    </button>
+                                    <button type="button" onclick="openDeleteModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">
+                                        🗑️ Excluir
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
+                    
                     <div class="mb-2">
                         <div class="flex items-start justify-between gap-2">
                             <h3 class="text-base sm:text-lg font-bold leading-snug break-words ${cardDone ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHTML(card.title)}</h3>
@@ -1140,13 +1176,10 @@
                         </form>
                     </div>
                 </div>
-                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-between gap-2">
+                <!-- RODAPÉ LIMPO -->
+                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-between gap-2 min-h-[46px]">
                     <div>
                         ${(!cardDone && nextFreqLabel) ? `<button type="button" onclick="promoteCardManually('${card.id}')" class="px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 rounded-lg transition">Adiar &rarr; ${nextFreqLabel}</button>` : ''}
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="openCardModal('${card.id}')" class="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition">✏️ Editar</button>
-                        <button type="button" onclick="openDeleteModal('${card.id}')" class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition">🗑️ Excluir</button>
                     </div>
                 </div>
             </article>`;
@@ -1165,7 +1198,6 @@
             const done = paid >= installments;
             const formatBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-            // VERIFICAÇÃO DE ALERTA PARA O CARD
             const daysLeft = getDaysRemaining(card.date);
             const isAlert = !done && daysLeft >= 0 && daysLeft <= 1;
             const alertClass = isAlert ? 'alert-pulse' : style.border;
@@ -1179,16 +1211,28 @@
             <article class="card-transition flex flex-col justify-between rounded-2xl ${alertClass} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
                 <div class="h-2 w-full ${isAlert ? 'bg-rose-600' : 'bg-gradient-to-r from-emerald-400 to-teal-500'}"></div>
                 <div class="p-5 flex-1 flex flex-col">
-                    <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center justify-between gap-2 mb-3 relative">
                         <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💸 Conta a Pagar</span>
-                        <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200">
-                            <button type="button" onclick="changeCardUrgency('${card.id}','green')" class="w-4 h-4 rounded-full bg-emerald-500 ${card.urgency==='green'?'ring-2 ring-offset-1 ring-emerald-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
-                            <button type="button" onclick="changeCardUrgency('${card.id}','yellow')" class="w-4 h-4 rounded-full bg-amber-400 ${card.urgency==='yellow'?'ring-2 ring-offset-1 ring-amber-500 scale-110':'opacity-50 hover:opacity-100'}"></button>
-                            <button type="button" onclick="changeCardUrgency('${card.id}','red')" class="w-4 h-4 rounded-full bg-rose-500 ${card.urgency==='red'?'ring-2 ring-offset-1 ring-rose-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                        <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200">
+                                <button type="button" onclick="changeCardUrgency('${card.id}','green')" class="w-4 h-4 rounded-full bg-emerald-500 ${card.urgency==='green'?'ring-2 ring-offset-1 ring-emerald-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                                <button type="button" onclick="changeCardUrgency('${card.id}','yellow')" class="w-4 h-4 rounded-full bg-amber-400 ${card.urgency==='yellow'?'ring-2 ring-offset-1 ring-amber-500 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                                <button type="button" onclick="changeCardUrgency('${card.id}','red')" class="w-4 h-4 rounded-full bg-rose-500 ${card.urgency==='red'?'ring-2 ring-offset-1 ring-rose-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                            </div>
+                            
+                            <!-- MENU 3 PONTINHOS -->
+                            <div class="relative">
+                                <button type="button" onclick="toggleCardMenu(event, '${card.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
+                                </button>
+                                <div id="menu-${card.id}" class="menu-dropdown hidden absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-30 py-1">
+                                    <button type="button" onclick="openCardModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">✏️ Editar</button>
+                                    <button type="button" onclick="openDeleteModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">🗑️ Excluir</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     
-                    <!-- BADGE DE ALERTA -->
                     ${alertBadge}
 
                     <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1 ${done?'line-through text-slate-400':''} mt-1">${escapeHTML(card.title)}</h3>
@@ -1199,41 +1243,23 @@
 
                     <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/60 mb-3 space-y-1">
                         <p class="text-xs text-emerald-900 font-medium">Valor Total: <strong>${formatBRL(total)}</strong></p>
-                        
-                        ${installments === 1 ? `
-                            <p class="text-xs text-emerald-900 font-medium">Pagamento: <strong>À vista</strong></p>
-                        ` : `
-                            <p class="text-xs text-emerald-900 font-medium">Parcela (${installments}x): <strong>${formatBRL(perInstallment)}</strong></p>
-                        `}
-                        
+                        ${installments === 1 ? `<p class="text-xs text-emerald-900 font-medium">Pagamento: <strong>À vista</strong></p>` : `<p class="text-xs text-emerald-900 font-medium">Parcela (${installments}x): <strong>${formatBRL(perInstallment)}</strong></p>`}
                         <p class="text-xs text-emerald-900 font-medium">Pago: <strong>${formatBRL(paidValue)}</strong> (${paid}/${installments})</p>
                         <p class="text-xs text-rose-700 font-semibold">Falta: ${formatBRL(remainingValue)}</p>
                     </div>
 
-                    <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5">
-                        <span>Progresso</span><span>${percent}%</span>
-                    </div>
-                    <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden mb-3">
-                        <div class="h-full bg-emerald-500 transition-all duration-300" style="width:${percent}%"></div>
-                    </div>
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5"><span>Progresso</span><span>${percent}%</span></div>
+                    <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden mb-3"><div class="h-full bg-emerald-500 transition-all duration-300" style="width:${percent}%"></div></div>
 
                     ${card.notes ? `<p class="text-xs text-slate-600 bg-white/75 rounded-xl p-2 border border-slate-200/60 mb-3 whitespace-pre-line">${escapeHTML(card.notes)}</p>` : ''}
 
                     <div class="mt-auto flex items-center gap-2">
-                        <button type="button" onclick="payBillInstallment('${card.id}', 1)" ${done?'disabled':''}
-                            class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition">
-                            ✓ Pagar parcela
-                        </button>
-                        <button type="button" onclick="payBillInstallment('${card.id}', -1)" ${paid<=0?'disabled':''}
-                            class="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold rounded-xl transition">
-                            −
-                        </button>
+                        <button type="button" onclick="payBillInstallment('${card.id}', 1)" ${done?'disabled':''} class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition">✓ Pagar parcela</button>
+                        <button type="button" onclick="payBillInstallment('${card.id}', -1)" ${paid<=0?'disabled':''} class="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold rounded-xl transition">−</button>
                     </div>
                 </div>
-                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-1.5">
-                    <button type="button" onclick="openCardModal('${card.id}')" class="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition">✏️ Editar</button>
-                    <button type="button" onclick="openDeleteModal('${card.id}')" class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition">🗑️ Excluir</button>
-                </div>
+                <!-- RODAPÉ LIMPO -->
+                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-1.5 min-h-[46px]"></div>
             </article>`;
         }
 
@@ -1293,6 +1319,16 @@
         window.deleteGoal = async (id) => {
             if (!confirm('Excluir este registro?')) return;
             goals = goals.filter(g => g.id !== id); renderGoals(); await persistAllData();
+        };
+
+        // NOVA FUNÇÃO: Abrir e fechar menu do card
+        window.toggleCardMenu = (event, cardId) => {
+            event.stopPropagation();
+            document.querySelectorAll('.menu-dropdown').forEach(el => {
+                if (el.id !== `menu-${cardId}`) el.classList.add('hidden');
+            });
+            const menu = document.getElementById(`menu-${cardId}`);
+            menu.classList.toggle('hidden');
         };
 
         // ================= MODAIS =================
@@ -1470,9 +1506,21 @@
             <article class="card-transition rounded-2xl border-2 border-purple-200/90 bg-purple-50/25 bg-white shadow-xs overflow-hidden">
                 <div class="h-2 w-full bg-purple-500"></div>
                 <div class="p-5">
-                    <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center justify-between gap-2 mb-3 relative">
                         <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-purple-100 text-purple-800">📖 Escrita</span>
-                        <span class="text-xs text-slate-500">Prazo: ${formatDateBR(goal.deadline)}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500">Prazo: ${formatDateBR(goal.deadline)}</span>
+                            <!-- MENU 3 PONTINHOS -->
+                            <div class="relative">
+                                <button type="button" onclick="toggleCardMenu(event, '${goal.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
+                                </button>
+                                <div id="menu-${goal.id}" class="menu-dropdown hidden absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-30 py-1">
+                                    <button type="button" onclick="openGoalModal('book','${goal.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">✏️ Editar</button>
+                                    <button type="button" onclick="deleteGoal('${goal.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">🗑️ Excluir</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <h3 class="text-base font-bold text-slate-800 mb-2">${escapeHTML(goal.title)}</h3>
                     <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5"><span>${goal.current} / ${goal.total} ${unit}</span><span>${pct}%</span></div>
@@ -1484,10 +1532,8 @@
                         <span class="flex-1 text-center text-xs font-semibold text-slate-600">+1 / −1</span>
                     </div>
                 </div>
-                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-2">
-                    <button type="button" onclick="openGoalModal('book','${goal.id}')" class="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 rounded-lg">✏️ Editar</button>
-                    <button type="button" onclick="deleteGoal('${goal.id}')" class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg">🗑️ Excluir</button>
-                </div>
+                <!-- RODAPÉ LIMPO -->
+                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end min-h-[46px]"></div>
             </article>`;
         }
         
@@ -1522,9 +1568,21 @@
             <article class="card-transition rounded-2xl border-2 border-emerald-200/90 bg-emerald-50/25 bg-white shadow-xs overflow-hidden">
                 <div class="h-2 w-full bg-emerald-500"></div>
                 <div class="p-5">
-                    <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center justify-between gap-2 mb-3 relative">
                         <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💰 Financeira</span>
-                        <span class="text-xs text-slate-500">${time} ${timeUnit}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500">${time} ${timeUnit}</span>
+                            <!-- MENU 3 PONTINHOS -->
+                            <div class="relative">
+                                <button type="button" onclick="toggleCardMenu(event, '${goal.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
+                                </button>
+                                <div id="menu-${goal.id}" class="menu-dropdown hidden absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-30 py-1">
+                                    <button type="button" onclick="openGoalModal('finance','${goal.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">✏️ Editar</button>
+                                    <button type="button" onclick="deleteGoal('${goal.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">🗑️ Excluir</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <h3 class="text-base font-bold text-slate-800 mb-2">${escapeHTML(goal.title)}</h3>
                     <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5"><span>${f(goal.saved)}</span><span>${f(goal.total)}</span></div>
@@ -1540,10 +1598,8 @@
                         <button type="button" onclick="openWithdrawModal('${goal.id}')" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl transition">- Retirar</button>
                     </div>
                 </div>
-                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-2">
-                    <button type="button" onclick="openGoalModal('finance','${goal.id}')" class="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 rounded-lg">✏️ Editar</button>
-                    <button type="button" onclick="deleteGoal('${goal.id}')" class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg">🗑️ Excluir</button>
-                </div>
+                <!-- RODAPÉ LIMPO -->
+                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end min-h-[46px]"></div>
             </article>`;
         }
 
@@ -1552,9 +1608,21 @@
             <article class="card-transition rounded-2xl border-2 border-orange-200/90 bg-orange-50/25 bg-white shadow-xs overflow-hidden">
                 <div class="h-2 w-full bg-orange-400"></div>
                 <div class="p-5">
-                    <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center justify-between gap-2 mb-3 relative">
                         <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-orange-100 text-orange-800">🍰 Receita</span>
-                        <span class="text-xs text-slate-500">${formatDateBR(goal.date)}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500">${formatDateBR(goal.date)}</span>
+                            <!-- MENU 3 PONTINHOS -->
+                            <div class="relative">
+                                <button type="button" onclick="toggleCardMenu(event, '${goal.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
+                                </button>
+                                <div id="menu-${goal.id}" class="menu-dropdown hidden absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-30 py-1">
+                                    <button type="button" onclick="openGoalModal('recipe','${goal.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">✏️ Editar</button>
+                                    <button type="button" onclick="deleteGoal('${goal.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">🗑️ Excluir</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <h3 class="text-base font-bold text-slate-800 mb-2">${escapeHTML(goal.title)}</h3>
                     
@@ -1570,10 +1638,8 @@
                         <p class="text-xs text-slate-600 whitespace-pre-line">${escapeHTML(goal.steps)}</p>
                     </div>` : ''}
                 </div>
-                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-2">
-                    <button type="button" onclick="openGoalModal('recipe','${goal.id}')" class="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 rounded-lg">✏️ Editar</button>
-                    <button type="button" onclick="deleteGoal('${goal.id}')" class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg">🗑️ Excluir</button>
-                </div>
+                <!-- RODAPÉ LIMPO -->
+                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end min-h-[46px]"></div>
             </article>`;
         }
 
