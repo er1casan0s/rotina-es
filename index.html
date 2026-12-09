@@ -9,6 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- BIBLIOTECA SORTABLE JS PARA DRAG AND DROP -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <script>
         tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
@@ -29,6 +31,10 @@
 
         .menu-dropdown { transition: opacity 0.15s ease, transform 0.15s ease; transform-origin: top right; }
         .menu-dropdown.hidden { opacity: 0; transform: scale(0.95); pointer-events: none; display: block !important; }
+
+        /* ESTILO PARA O DRAG AND DROP */
+        .sortable-ghost { opacity: 0.4; background-color: #e0e7ff; border: 2px dashed #6366f1; }
+        .sortable-chosen { transform: scale(1.02); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-indigo-100 selection:text-indigo-900">
@@ -150,7 +156,6 @@
             <section id="section-resumo">
                 <h2 class="text-xl font-bold text-slate-800 mb-5">Visão Geral do Dia</h2>
                 
-                <!-- Cards de Resumo -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
                     <!-- Card 1: Tarefas -->
                     <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
@@ -189,7 +194,6 @@
                     </div>
                 </div>
 
-                <!-- Atalhos Rápidos -->
                 <h3 class="text-lg font-bold text-slate-800 mb-3">Ações Rápidas</h3>
                 <div class="flex flex-wrap gap-3">
                     <button type="button" onclick="openCardModal()" class="px-4 py-2 bg-indigo-50 text-indigo-700 font-semibold text-sm rounded-xl hover:bg-indigo-100 transition border border-indigo-200/60 flex items-center gap-2"><span>📝</span> Nova Tarefa</button>
@@ -498,20 +502,37 @@
                     </div>
                 </div>
 
+                <!-- CAMPOS DE RECEITA CULINÁRIA ATUALIZADOS -->
                 <div id="goal-recipe-fields" class="hidden space-y-4">
                     <div>
                         <label for="goal-rec-title" class="block text-sm font-semibold text-slate-700 mb-1">Nome da Receita * <span class="text-xs text-slate-400 font-normal">(Pode usar emojis)</span></label>
                         <input type="text" id="goal-rec-title" placeholder="Ex: 🍰 Bolo de Cenoura, 🍝 Macarronada..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm">
                     </div>
                     
+                    <div class="grid grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="goal-rec-time" class="block text-sm font-semibold text-slate-700 mb-1">Tempo de Preparo</label>
+                            <input type="text" id="goal-rec-time" placeholder="Ex: 40 min" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label for="goal-rec-yield" class="block text-sm font-semibold text-slate-700 mb-1">Rendimento</label>
+                            <input type="text" id="goal-rec-yield" placeholder="Ex: 8 porções" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm">
+                        </div>
+                    </div>
+
                     <div>
                         <label for="goal-rec-ingredients" class="block text-sm font-semibold text-slate-700 mb-1">Ingredientes</label>
                         <textarea id="goal-rec-ingredients" rows="3" placeholder="Ex: 3 ovos, 2 cenouras, 1 copo de óleo..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm resize-none"></textarea>
                     </div>
 
+                    <!-- NOVO: Modo de Preparo em Passos -->
                     <div>
-                        <label for="goal-rec-steps" class="block text-sm font-semibold text-slate-700 mb-1">Modo de Preparo</label>
-                        <textarea id="goal-rec-steps" rows="3" placeholder="Ex: Bata no liquidificador, asse por 40 min..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-orange-500 outline-none text-sm resize-none"></textarea>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Modo de Preparo (Passos)</label>
+                        <div class="flex gap-2 mb-2">
+                            <input type="text" id="modal-steps-input" placeholder="Adicionar passo..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-orange-500 outline-none">
+                            <button type="button" onclick="addModalStepItem()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition">Adicionar</button>
+                        </div>
+                        <ul id="modal-steps-list" class="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar"></ul>
                     </div>
                     
                     <div>
@@ -615,8 +636,10 @@
         let searchQuery = '';
         let urgencyFilter = 'all';
         let modalChecklistItems = [];
+        let modalStepsItems = []; // NOVO: Para as receitas
         let cardToDeleteId = null;
         let mainTab = 'resumo';
+        let sortableInstance = null; // NOVO: Para o Drag and Drop
 
         let db = null;
         let userDocRef = null;
@@ -980,6 +1003,11 @@
                 if (e.key === 'Enter') { e.preventDefault(); addModalChecklistItem(); }
             });
 
+            // Enter para adicionar passos na receita
+            document.getElementById('modal-steps-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); addModalStepItem(); }
+            });
+
             document.querySelectorAll('input[name="card-kind-radio"]').forEach(r => {
                 r.addEventListener('change', (e) => {
                     const kind = e.target.value;
@@ -1084,16 +1112,17 @@
                 } else if (type === 'recipe') {
                     const title = document.getElementById('goal-rec-title').value.trim();
                     const ingredients = document.getElementById('goal-rec-ingredients').value.trim();
-                    const steps = document.getElementById('goal-rec-steps').value.trim();
+                    const time = document.getElementById('goal-rec-time').value.trim();
+                    const yieldVal = document.getElementById('goal-rec-yield').value.trim();
                     const date = document.getElementById('goal-rec-date').value;
                     if (!title || !date) return;
 
                     if (id) {
                         const idx = goals.findIndex(g => g.id === id);
-                        if (idx !== -1) goals[idx] = { ...goals[idx], title, ingredients, steps, date };
+                        if (idx !== -1) goals[idx] = { ...goals[idx], title, ingredients, time, yield: yieldVal, steps: [...modalStepsItems], date };
                         showToast('Receita atualizada!', 'success');
                     } else {
-                        goals.unshift({ id: generateId(), type: 'recipe', title, ingredients, steps, date });
+                        goals.unshift({ id: generateId(), type: 'recipe', title, ingredients, time, yield: yieldVal, steps: [...modalStepsItems], date, isFavorite: false });
                         showToast('Receita criada!', 'success');
                     }
                 }
@@ -1152,6 +1181,8 @@
             
             if (mainTab === 'resumo') {
                 updateDashboard();
+            } else if (mainTab === 'rotina') {
+                setTimeout(() => { if(sortableInstance) sortableInstance.destroy(); initSortable(); }, 50);
             }
         }
 
@@ -1162,6 +1193,52 @@
             });
         }
 
+        // ================= DRAG AND DROP (SORTABLEJS) =================
+        function initSortable() {
+            const grid = document.getElementById('cards-grid');
+            if (!grid) return;
+            if(sortableInstance) sortableInstance.destroy();
+            sortableInstance = new Sortable(grid, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                onEnd: function (evt) {
+                    const itemEl = evt.item;
+                    const toIndex = evt.newIndex;
+                    
+                    // Pega o ID do card arrastado
+                    const cardId = itemEl.querySelector('button[onclick^="openDeleteModal"]') ? 
+                                   itemEl.querySelector('button[onclick^="openDeleteModal"]').getAttribute('onclick').match(/'([^']+)'/)[1] : 
+                                   null;
+                    
+                    // Pega todos os IDs da tela na nova ordem
+                    const newOrderIds = Array.from(grid.children).map(child => {
+                        const btn = child.querySelector('button[onclick^="openDeleteModal"]');
+                        return btn ? btn.getAttribute('onclick').match(/'([^']+)'/)[1] : null;
+                    }).filter(id => id);
+
+                    if(newOrderIds.length === 0) return;
+
+                    // Reorganiza o array 'cards' com base na nova ordem
+                    const newCards = [];
+                    // Primeiro adiciona os que estão visíveis na ordem nova
+                    newOrderIds.forEach(id => {
+                        const c = cards.find(x => x.id === id);
+                        if(c) newCards.push(c);
+                    });
+                    // Depois adiciona os que estavam escondidos pelos filtros
+                    cards.forEach(c => {
+                        if(!newOrderIds.includes(c.id)) newCards.push(c);
+                    });
+
+                    cards = newCards;
+                    persistAllData();
+                    showToast('Ordem atualizada!', 'success');
+                }
+            });
+        }
+
+        // ================= RENDER CARDS =================
         function renderCards() {
             const grid = document.getElementById('cards-grid');
             const emptyState = document.getElementById('empty-state');
@@ -1195,6 +1272,9 @@
                 if (card.kind === 'bill') return renderBillCard(card, urgencyStyles);
                 return renderNoteCard(card, urgencyStyles);
             }).join('');
+
+            // Reinicia o Sortable após renderizar os cards
+            initSortable();
         }
 
         function renderNoteCard(card, urgencyStyles) {
@@ -1332,7 +1412,6 @@
                                 <button type="button" onclick="changeCardUrgency('${card.id}','red')" class="w-4 h-4 rounded-full bg-rose-500 ${card.urgency==='red'?'ring-2 ring-offset-1 ring-rose-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
                             </div>
                             
-                            <!-- MENU 3 PONTINHOS -->
                             <div class="relative">
                                 <button type="button" onclick="toggleCardMenu(event, '${card.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
@@ -1431,6 +1510,14 @@
             goals = goals.filter(g => g.id !== id); renderGoals(); updateDashboard(); await persistAllData();
         };
 
+        window.toggleFavoriteRecipe = async (id) => {
+            const g = goals.find(x => x.id === id); if (!g) return;
+            g.isFavorite = !g.isFavorite;
+            renderGoals(); 
+            await persistAllData();
+            showToast(g.isFavorite ? 'Receita favoritada! ❤️' : 'Removida dos favoritos.', 'info');
+        };
+
         window.toggleCardMenu = (event, cardId) => {
             event.stopPropagation();
             document.querySelectorAll('.menu-dropdown').forEach(el => {
@@ -1503,6 +1590,23 @@
                 </li>`).join('');
         }
 
+        // NOVO: Funções para os passos da receita
+        window.addModalStepItem = () => {
+            const i = document.getElementById('modal-steps-input'); const t = i.value.trim(); if (!t) return;
+            modalStepsItems.push({ id: generateId(), text: t }); 
+            i.value = ''; renderModalSteps();
+        };
+        window.removeModalStepItem = (id) => {
+            modalStepsItems = modalStepsItems.filter(i => i.id !== id); renderModalSteps();
+        };
+        function renderModalSteps() {
+            document.getElementById('modal-steps-list').innerHTML = modalStepsItems.map((i, index) => `
+                <li class="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                    <span class="text-slate-700 truncate"><strong>${index + 1}.</strong> ${escapeHTML(i.text)}</span>
+                    <button type="button" onclick="removeModalStepItem('${i.id}')" class="text-rose-500 hover:text-rose-700 font-bold px-1.5">✕</button>
+                </li>`).join('');
+        }
+
         window.openGoalModal = function (type, goalId = null) {
             const modal = document.getElementById('goal-modal'); const form = document.getElementById('goal-form');
             form.reset();
@@ -1513,6 +1617,9 @@
             document.getElementById('goal-finance-fields').classList.toggle('hidden', type !== 'finance');
             document.getElementById('goal-recipe-fields').classList.toggle('hidden', type !== 'recipe');
             
+            modalStepsItems = []; 
+            modalChecklistItems = [];
+
             if (goalId) {
                 const g = goals.find(x => x.id === goalId); if (!g) return;
                 document.getElementById('goal-modal-title').textContent = 'Editar Registro';
@@ -1532,8 +1639,10 @@
                 } else if (type === 'recipe') {
                     document.getElementById('goal-rec-title').value = g.title;
                     document.getElementById('goal-rec-ingredients').value = g.ingredients || '';
-                    document.getElementById('goal-rec-steps').value = g.steps || '';
+                    document.getElementById('goal-rec-time').value = g.time || '';
+                    document.getElementById('goal-rec-yield').value = g.yield || '';
                     document.getElementById('goal-rec-date').value = g.date;
+                    modalStepsItems = (g.steps || []).map(i => ({...i}));
                 }
             } else {
                 document.getElementById('goal-modal-title').textContent = 
@@ -1553,6 +1662,7 @@
                     document.getElementById('goal-rec-date').value = getTodayISO();
                 }
             }
+            renderModalSteps();
             modal.classList.remove('hidden');
         };
         window.closeGoalModal = () => document.getElementById('goal-modal').classList.add('hidden');
@@ -1598,7 +1708,14 @@
             if (goals.length === 0) { grid.innerHTML=''; emptyState.classList.remove('hidden'); emptyState.classList.add('flex'); return; }
             emptyState.classList.add('hidden'); emptyState.classList.remove('flex');
             
-            grid.innerHTML = goals.map(g => {
+            // Ordena favoritos primeiro
+            const sortedGoals = [...goals].sort((a, b) => {
+                if (a.isFavorite && !b.isFavorite) return -1;
+                if (!a.isFavorite && b.isFavorite) return 1;
+                return 0;
+            });
+
+            grid.innerHTML = sortedGoals.map(g => {
                 if (g.type === 'book') return renderBookGoal(g);
                 if (g.type === 'recipe') return renderRecipeCard(g); 
                 return renderFinanceGoal(g);
@@ -1617,7 +1734,6 @@
                         <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-purple-100 text-purple-800">📖 Escrita</span>
                         <div class="flex items-center gap-2">
                             <span class="text-xs text-slate-500">Prazo: ${formatDateBR(goal.deadline)}</span>
-                            <!-- MENU 3 PONTINHOS -->
                             <div class="relative">
                                 <button type="button" onclick="toggleCardMenu(event, '${goal.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
@@ -1678,7 +1794,6 @@
                         <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💰 Financeira</span>
                         <div class="flex items-center gap-2">
                             <span class="text-xs text-slate-500">${time} ${timeUnit}</span>
-                            <!-- MENU 3 PONTINHOS -->
                             <div class="relative">
                                 <button type="button" onclick="toggleCardMenu(event, '${goal.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
@@ -1709,15 +1824,23 @@
         }
 
         function renderRecipeCard(goal) {
+            const stepsHtml = (goal.steps || []).map((step, index) => `
+                <li class="flex items-start gap-2 text-xs text-slate-600 mb-1.5">
+                    <span class="w-5 h-5 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold shrink-0 mt-0.5">${index + 1}</span>
+                    <span class="whitespace-pre-line leading-relaxed">${escapeHTML(step.text)}</span>
+                </li>
+            `).join('');
+
             return `
-            <article class="card-transition rounded-2xl border-2 border-orange-200/90 bg-orange-50/25 bg-white shadow-xs overflow-hidden">
-                <div class="h-2 w-full bg-orange-400"></div>
+            <article class="card-transition rounded-2xl border-2 ${goal.isFavorite ? 'border-rose-300 shadow-rose-100' : 'border-orange-200/90'} bg-orange-50/25 bg-white shadow-xs overflow-hidden">
+                <div class="h-2 w-full ${goal.isFavorite ? 'bg-rose-400' : 'bg-orange-400'}"></div>
                 <div class="p-5">
                     <div class="flex items-center justify-between gap-2 mb-3 relative">
                         <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-orange-100 text-orange-800">🍰 Receita</span>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs text-slate-500">${formatDateBR(goal.date)}</span>
-                            <!-- MENU 3 PONTINHOS -->
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="toggleFavoriteRecipe('${goal.id}')" class="p-1.5 rounded-full transition ${goal.isFavorite ? 'text-rose-500 hover:bg-rose-50' : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50'}">
+                                <svg class="w-5 h-5" fill="${goal.isFavorite ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                            </button>
                             <div class="relative">
                                 <button type="button" onclick="toggleCardMenu(event, '${goal.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
@@ -1731,16 +1854,21 @@
                     </div>
                     <h3 class="text-base font-bold text-slate-800 mb-2">${escapeHTML(goal.title)}</h3>
                     
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        ${goal.time ? `<span class="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[11px] font-semibold px-2 py-1 rounded-lg">⏱️ ${escapeHTML(goal.time)}</span>` : ''}
+                        ${goal.yield ? `<span class="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[11px] font-semibold px-2 py-1 rounded-lg">🍽️ ${escapeHTML(goal.yield)}</span>` : ''}
+                    </div>
+                    
                     ${goal.ingredients ? `
                     <div class="bg-orange-50/80 rounded-xl p-3 border border-orange-200/60 mb-3">
                         <p class="text-xs font-bold text-orange-800 mb-1">Ingredientes:</p>
                         <p class="text-xs text-slate-700 whitespace-pre-line">${escapeHTML(goal.ingredients)}</p>
                     </div>` : ''}
 
-                    ${goal.steps ? `
+                    ${goal.steps && goal.steps.length > 0 ? `
                     <div class="bg-white rounded-xl p-3 border border-slate-200 mb-3">
-                        <p class="text-xs font-bold text-slate-700 mb-1">Modo de Preparo:</p>
-                        <p class="text-xs text-slate-600 whitespace-pre-line">${escapeHTML(goal.steps)}</p>
+                        <p class="text-xs font-bold text-slate-700 mb-2">Modo de Preparo:</p>
+                        <ul>${stepsHtml}</ul>
                     </div>` : ''}
                 </div>
                 <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end min-h-[46px]"></div>
