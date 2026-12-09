@@ -784,10 +784,11 @@
             return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
         }
 
-        function updateAlertsDashboard() {
+                function updateAlertsDashboard() {
             const dashboard = document.getElementById('alert-dashboard');
             const messagesDiv = document.getElementById('alert-messages');
             
+            let billsOverdue = 0;
             let billsDueToday = 0;
             let billsDueTomorrow = 0;
             let tasksPendingToday = 0;
@@ -795,6 +796,7 @@
             cards.forEach(card => {
                 if (card.kind === 'bill' && !isCardCompleted(card)) {
                     const days = getDaysRemaining(card.date);
+                    if (days < 0) billsOverdue++; // NOVO: Contas atrasadas
                     if (days === 0) billsDueToday++;
                     if (days === 1) billsDueTomorrow++;
                 }
@@ -809,6 +811,9 @@
             });
 
             let html = '';
+            if (billsOverdue > 0) {
+                html += `<p class="flex items-center gap-1.5 text-rose-700 font-bold bg-rose-50 p-1.5 rounded-lg border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse"></span> ⚠️ Você tem <strong>${billsOverdue} conta(s) ATRASADA(S)</strong>.</p>`;
+            }
             if (billsDueToday > 0) {
                 html += `<p class="flex items-center gap-1.5 text-rose-700 font-medium"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Você tem <strong>${billsDueToday} conta(s)</strong> vencendo <strong>HOJE</strong>.</p>`;
             }
@@ -1186,82 +1191,92 @@
         }
 
         function renderBillCard(card, urgencyStyles) {
-            const style = urgencyStyles[card.urgency] || urgencyStyles.green;
-            const bill = card.bill || {};
-            const total = Number(bill.totalValue) || 0;
-            const installments = Number(bill.installments) || 1;
-            const paid = Number(bill.paidInstallments) || 0;
-            const perInstallment = installments > 0 ? total / installments : total;
-            const paidValue = perInstallment * paid;
-            const remainingValue = total - paidValue;
-            const percent = installments > 0 ? Math.round((paid / installments) * 100) : 0;
-            const done = paid >= installments;
-            const formatBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const style = urgencyStyles[card.urgency] || urgencyStyles.green;
+    const bill = card.bill || {};
+    const total = Number(bill.totalValue) || 0;
+    const installments = Number(bill.installments) || 1;
+    const paid = Number(bill.paidInstallments) || 0;
+    const perInstallment = installments > 0 ? total / installments : total;
+    const paidValue = perInstallment * paid;
+    const remainingValue = total - paidValue;
+    const percent = installments > 0 ? Math.round((paid / installments) * 100) : 0;
+    const done = paid >= installments;
+    const formatBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-            const daysLeft = getDaysRemaining(card.date);
-            const isAlert = !done && daysLeft >= 0 && daysLeft <= 1;
-            const alertClass = isAlert ? 'alert-pulse' : style.border;
-            let alertBadge = '';
-            if (!done) {
-                if (daysLeft === 0) alertBadge = `<span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-bounce mt-1 inline-block">⚠️ Vence HOJE</span>`;
-                else if (daysLeft === 1) alertBadge = `<span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 inline-block">⏰ Vence AMANHÃ</span>`;
-            }
+    // LÓGICA DE ALERTA ATUALIZADA (INCLUINDO ATRASOS)
+    const daysLeft = getDaysRemaining(card.date);
+    const isOverdue = !done && daysLeft < 0; // Atrasada
+    const isAlert = !done && daysLeft >= 0 && daysLeft <= 1; // Vence hoje ou amanhã
+    
+    // Se estiver atrasada, força a borda vermelha pulsante
+    const alertClass = (isAlert || isOverdue) ? 'alert-pulse border-rose-500' : style.border;
+    
+    let alertBadge = '';
+    if (!done) {
+        if (isOverdue) {
+            alertBadge = `<span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse mt-1 inline-block">🚨 ATRASADA</span>`;
+        } else if (daysLeft === 0) {
+            alertBadge = `<span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-bounce mt-1 inline-block">⚠️ Vence HOJE</span>`;
+        } else if (daysLeft === 1) {
+            alertBadge = `<span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 inline-block">⏰ Vence AMANHÃ</span>`;
+        }
+    }
 
-            return `
-            <article class="card-transition flex flex-col justify-between rounded-2xl ${alertClass} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
-                <div class="h-2 w-full ${isAlert ? 'bg-rose-600' : 'bg-gradient-to-r from-emerald-400 to-teal-500'}"></div>
-                <div class="p-5 flex-1 flex flex-col">
-                    <div class="flex items-center justify-between gap-2 mb-3 relative">
-                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💸 Conta a Pagar</span>
-                        <div class="flex items-center gap-2">
-                            <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200">
-                                <button type="button" onclick="changeCardUrgency('${card.id}','green')" class="w-4 h-4 rounded-full bg-emerald-500 ${card.urgency==='green'?'ring-2 ring-offset-1 ring-emerald-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
-                                <button type="button" onclick="changeCardUrgency('${card.id}','yellow')" class="w-4 h-4 rounded-full bg-amber-400 ${card.urgency==='yellow'?'ring-2 ring-offset-1 ring-amber-500 scale-110':'opacity-50 hover:opacity-100'}"></button>
-                                <button type="button" onclick="changeCardUrgency('${card.id}','red')" class="w-4 h-4 rounded-full bg-rose-500 ${card.urgency==='red'?'ring-2 ring-offset-1 ring-rose-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
-                            </div>
-                            
-                            <!-- MENU 3 PONTINHOS -->
-                            <div class="relative">
-                                <button type="button" onclick="toggleCardMenu(event, '${card.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
-                                </button>
-                                <div id="menu-${card.id}" class="menu-dropdown hidden absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-30 py-1">
-                                    <button type="button" onclick="openCardModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">✏️ Editar</button>
-                                    <button type="button" onclick="openDeleteModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">🗑️ Excluir</button>
-                                </div>
-                            </div>
-                        </div>
+    return `
+    <article class="card-transition flex flex-col justify-between rounded-2xl ${alertClass} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
+        <div class="h-2 w-full ${(isAlert || isOverdue) ? 'bg-rose-600' : 'bg-gradient-to-r from-emerald-400 to-teal-500'}"></div>
+        <div class="p-5 flex-1 flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3 relative">
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💸 Conta a Pagar</span>
+                <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200">
+                        <button type="button" onclick="changeCardUrgency('${card.id}','green')" class="w-4 h-4 rounded-full bg-emerald-500 ${card.urgency==='green'?'ring-2 ring-offset-1 ring-emerald-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                        <button type="button" onclick="changeCardUrgency('${card.id}','yellow')" class="w-4 h-4 rounded-full bg-amber-400 ${card.urgency==='yellow'?'ring-2 ring-offset-1 ring-amber-500 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                        <button type="button" onclick="changeCardUrgency('${card.id}','red')" class="w-4 h-4 rounded-full bg-rose-500 ${card.urgency==='red'?'ring-2 ring-offset-1 ring-rose-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
                     </div>
                     
-                    ${alertBadge}
-
-                    <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1 ${done?'line-through text-slate-400':''} mt-1">${escapeHTML(card.title)}</h3>
-                    <p class="text-xs text-slate-500 mb-3">
-                        <strong>Credor:</strong> ${escapeHTML(bill.creditorName || '—')}
-                        · <strong>Tipo:</strong> ${escapeHTML(bill.creditorType || '—')}
-                    </p>
-
-                    <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/60 mb-3 space-y-1">
-                        <p class="text-xs text-emerald-900 font-medium">Valor Total: <strong>${formatBRL(total)}</strong></p>
-                        ${installments === 1 ? `<p class="text-xs text-emerald-900 font-medium">Pagamento: <strong>À vista</strong></p>` : `<p class="text-xs text-emerald-900 font-medium">Parcela (${installments}x): <strong>${formatBRL(perInstallment)}</strong></p>`}
-                        <p class="text-xs text-emerald-900 font-medium">Pago: <strong>${formatBRL(paidValue)}</strong> (${paid}/${installments})</p>
-                        <p class="text-xs text-rose-700 font-semibold">Falta: ${formatBRL(remainingValue)}</p>
-                    </div>
-
-                    <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5"><span>Progresso</span><span>${percent}%</span></div>
-                    <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden mb-3"><div class="h-full bg-emerald-500 transition-all duration-300" style="width:${percent}%"></div></div>
-
-                    ${card.notes ? `<p class="text-xs text-slate-600 bg-white/75 rounded-xl p-2 border border-slate-200/60 mb-3 whitespace-pre-line">${escapeHTML(card.notes)}</p>` : ''}
-
-                    <div class="mt-auto flex items-center gap-2">
-                        <button type="button" onclick="payBillInstallment('${card.id}', 1)" ${done?'disabled':''} class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition">✓ Pagar parcela</button>
-                        <button type="button" onclick="payBillInstallment('${card.id}', -1)" ${paid<=0?'disabled':''} class="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold rounded-xl transition">−</button>
+                    <!-- MENU 3 PONTINHOS -->
+                    <div class="relative">
+                        <button type="button" onclick="toggleCardMenu(event, '${card.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
+                        </button>
+                        <div id="menu-${card.id}" class="menu-dropdown hidden absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-30 py-1">
+                            <button type="button" onclick="openCardModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">✏️ Editar</button>
+                            <button type="button" onclick="openDeleteModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">🗑️ Excluir</button>
+                        </div>
                     </div>
                 </div>
-                <!-- RODAPÉ LIMPO -->
-                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-1.5 min-h-[46px]"></div>
-            </article>`;
-        }
+            </div>
+            
+            ${alertBadge}
+
+            <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1 ${done?'line-through text-slate-400':''} mt-1">${escapeHTML(card.title)}</h3>
+            <p class="text-xs text-slate-500 mb-3">
+                <strong>Credor:</strong> ${escapeHTML(bill.creditorName || '—')}
+                · <strong>Tipo:</strong> ${escapeHTML(bill.creditorType || '—')}
+            </p>
+
+            <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/60 mb-3 space-y-1">
+                <p class="text-xs text-emerald-900 font-medium">Valor Total: <strong>${formatBRL(total)}</strong></p>
+                ${installments === 1 ? `<p class="text-xs text-emerald-900 font-medium">Pagamento: <strong>À vista</strong></p>` : `<p class="text-xs text-emerald-900 font-medium">Parcela (${installments}x): <strong>${formatBRL(perInstallment)}</strong></p>`}
+                <p class="text-xs text-emerald-900 font-medium">Pago: <strong>${formatBRL(paidValue)}</strong> (${paid}/${installments})</p>
+                <p class="text-xs text-rose-700 font-semibold">Falta: ${formatBRL(remainingValue)}</p>
+            </div>
+
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5"><span>Progresso</span><span>${percent}%</span></div>
+            <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden mb-3"><div class="h-full bg-emerald-500 transition-all duration-300" style="width:${percent}%"></div></div>
+
+            ${card.notes ? `<p class="text-xs text-slate-600 bg-white/75 rounded-xl p-2 border border-slate-200/60 mb-3 whitespace-pre-line">${escapeHTML(card.notes)}</p>` : ''}
+
+            <div class="mt-auto flex items-center gap-2">
+                <button type="button" onclick="payBillInstallment('${card.id}', 1)" ${done?'disabled':''} class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition">✓ Pagar parcela</button>
+                <button type="button" onclick="payBillInstallment('${card.id}', -1)" ${paid<=0?'disabled':''} class="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold rounded-xl transition">−</button>
+            </div>
+        </div>
+        <!-- RODAPÉ LIMPO -->
+        <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-1.5 min-h-[46px]"></div>
+    </article>`;
+}
 
         // ================= AÇÕES =================
         window.toggleCardCompleted = async (id) => {
