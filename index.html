@@ -1694,20 +1694,34 @@
             document.getElementById('login-error').classList.add('hidden');
         };
 
-        function renderGoals() {
+               function renderGoals() {
             const grid = document.getElementById('goals-grid');
             const emptyState = document.getElementById('goals-empty-state');
             const counter = document.getElementById('goals-counter');
-            counter.textContent = `${goals.length} ${goals.length === 1 ? 'registro' : 'registros'}`;
-            if (goals.length === 0) { grid.innerHTML=''; emptyState.classList.remove('hidden'); emptyState.classList.add('flex'); return; }
-            emptyState.classList.add('hidden'); emptyState.classList.remove('flex');
             
+            // Verifica se os elementos existem na tela para evitar erros
+            if (!grid || !emptyState || !counter) return;
+
+            counter.textContent = `${goals.length} ${goals.length === 1 ? 'registro' : 'registros'}`;
+            
+            if (goals.length === 0) { 
+                grid.innerHTML = ''; 
+                emptyState.classList.remove('hidden'); 
+                emptyState.classList.add('flex'); 
+                return; 
+            }
+            
+            emptyState.classList.add('hidden'); 
+            emptyState.classList.remove('flex');
+            
+            // Ordena para os favoritos ficarem no topo
             const sortedGoals = [...goals].sort((a, b) => {
                 if (a.isFavorite && !b.isFavorite) return -1;
                 if (!a.isFavorite && b.isFavorite) return 1;
                 return 0;
             });
 
+            // Monta o HTML dos cards
             grid.innerHTML = sortedGoals.map(g => {
                 if (g.type === 'book') return renderBookGoal(g);
                 if (g.type === 'recipe') return renderRecipeCard(g); 
