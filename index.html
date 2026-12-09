@@ -21,27 +21,14 @@
         .custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(148,163,184,0.4); border-radius: 9999px; }
         .tab-active { background-color: white; color: #4f46e5; box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); }
         
-        /* ANIMAÇÃO DE PULSO PARA CONTAS VENCENDO */
         @keyframes pulse-border {
             0%, 100% { border-color: #f43f5e; box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4); }
             50% { border-color: #fecdd3; box-shadow: 0 0 0 6px rgba(244, 63, 94, 0); }
         }
-        .alert-pulse {
-            animation: pulse-border 2s infinite;
-            border-width: 2px;
-        }
+        .alert-pulse { animation: pulse-border 2s infinite; border-width: 2px; }
 
-        /* ESTILOS DO MENU DE 3 PONTINHOS */
-        .menu-dropdown {
-            transition: opacity 0.15s ease, transform 0.15s ease;
-            transform-origin: top right;
-        }
-        .menu-dropdown.hidden {
-            opacity: 0;
-            transform: scale(0.95);
-            pointer-events: none;
-            display: block !important; /* Mantém no DOM para animação */
-        }
+        .menu-dropdown { transition: opacity 0.15s ease, transform 0.15s ease; transform-origin: top right; }
+        .menu-dropdown.hidden { opacity: 0; transform: scale(0.95); pointer-events: none; display: block !important; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-indigo-100 selection:text-indigo-900">
@@ -151,81 +138,69 @@
                     </div>
                 </div>
             </div>
-            <!-- Abas principais -->
-<div class="flex items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl w-full sm:w-auto mb-6 overflow-x-auto">
-    <!-- NOVA ABA RESUMO (Inicia ativa) -->
-    <button type="button" data-main-tab="resumo" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition tab-active">📊 Resumo</button>
-    <button type="button" data-main-tab="rotina" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900">📋 Rotina & Anotações</button>
-    <button type="button" data-main-tab="metas" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900">🎯 Metas & Receitas</button>
-</div>
 
-<!-- ============ NOVO DASHBOARD (RESUMO) ============ -->
-<section id="section-resumo">
-    <h2 class="text-xl font-bold text-slate-800 mb-5">Visão Geral do Dia</h2>
-    
-    <!-- Cards de Resumo -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
-        
-        <!-- Card 1: Tarefas -->
-        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-            </div>
-            <div>
-                <p class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Tarefas de Hoje</p>
-                <p id="dash-tasks-count" class="text-3xl font-bold text-slate-800">0</p>
-                <p class="text-xs text-slate-500 mt-1">pendentes na rotina diária</p>
-            </div>
-        </div>
-
-        <!-- Card 2: Contas -->
-        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            </div>
-            <div>
-                <p class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Contas do Mês</p>
-                <p id="dash-bills-value" class="text-3xl font-bold text-slate-800">R$ 0,00</p>
-                <p class="text-xs text-slate-500 mt-1">a pagar neste mês</p>
-            </div>
-        </div>
-
-        <!-- Card 3: Metas -->
-        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center shrink-0">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-            </div>
-            <div>
-                <p class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Progresso das Metas</p>
-                <div class="flex items-end gap-2">
-                    <p id="dash-goals-progress" class="text-3xl font-bold text-slate-800">0%</p>
-                </div>
-                <p class="text-xs text-slate-500 mt-1">concluído no total</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Atalhos Rápidos -->
-    <h3 class="text-lg font-bold text-slate-800 mb-3">Ações Rápidas</h3>
-    <div class="flex flex-wrap gap-3">
-        <button type="button" onclick="openCardModal()" class="px-4 py-2 bg-indigo-50 text-indigo-700 font-semibold text-sm rounded-xl hover:bg-indigo-100 transition border border-indigo-200/60 flex items-center gap-2"><span>📝</span> Nova Tarefa</button>
-        <button type="button" onclick="openCardModal(null, 'bill')" class="px-4 py-2 bg-emerald-50 text-emerald-700 font-semibold text-sm rounded-xl hover:bg-emerald-100 transition border border-emerald-200/60 flex items-center gap-2"><span>💸</span> Nova Conta</button>
-        <button type="button" onclick="openGoalModal('finance')" class="px-4 py-2 bg-teal-50 text-teal-700 font-semibold text-sm rounded-xl hover:bg-teal-100 transition border border-teal-200/60 flex items-center gap-2"><span>💰</span> Nova Meta</button>
-        <button type="button" onclick="openGoalModal('recipe')" class="px-4 py-2 bg-orange-50 text-orange-700 font-semibold text-sm rounded-xl hover:bg-orange-100 transition border border-orange-200/60 flex items-center gap-2"><span>🍰</span> Nova Receita</button>
-    </div>
-</section>
-
-<!-- ============ ROTINA (Oculte por padrão) ============ -->
-<section id="section-rotina" class="hidden">
-
-            <!-- Abas principais -->
-            <div class="flex items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl w-full sm:w-auto mb-6">
-                <button type="button" data-main-tab="rotina" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition tab-active">📋 Rotina & Anotações</button>
+            <!-- Abas Principais -->
+            <div class="flex items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl w-full sm:w-auto mb-6 overflow-x-auto">
+                <button type="button" data-main-tab="resumo" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition tab-active">📊 Resumo</button>
+                <button type="button" data-main-tab="rotina" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900">📋 Rotina & Anotações</button>
                 <button type="button" data-main-tab="metas" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900">🎯 Metas & Receitas</button>
             </div>
 
+            <!-- ============ NOVO DASHBOARD (RESUMO) ============ -->
+            <section id="section-resumo">
+                <h2 class="text-xl font-bold text-slate-800 mb-5">Visão Geral do Dia</h2>
+                
+                <!-- Cards de Resumo -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+                    <!-- Card 1: Tarefas -->
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Tarefas de Hoje</p>
+                            <p id="dash-tasks-count" class="text-3xl font-bold text-slate-800">0</p>
+                            <p class="text-xs text-slate-500 mt-1">pendentes na rotina diária</p>
+                        </div>
+                    </div>
+                    <!-- Card 2: Contas -->
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Contas do Mês</p>
+                            <p id="dash-bills-value" class="text-3xl font-bold text-slate-800">R$ 0,00</p>
+                            <p class="text-xs text-slate-500 mt-1">a pagar neste mês</p>
+                        </div>
+                    </div>
+                    <!-- Card 3: Metas -->
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center shrink-0">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Progresso das Metas</p>
+                            <div class="flex items-end gap-2">
+                                <p id="dash-goals-progress" class="text-3xl font-bold text-slate-800">0%</p>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">concluído no total</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Atalhos Rápidos -->
+                <h3 class="text-lg font-bold text-slate-800 mb-3">Ações Rápidas</h3>
+                <div class="flex flex-wrap gap-3">
+                    <button type="button" onclick="openCardModal()" class="px-4 py-2 bg-indigo-50 text-indigo-700 font-semibold text-sm rounded-xl hover:bg-indigo-100 transition border border-indigo-200/60 flex items-center gap-2"><span>📝</span> Nova Tarefa</button>
+                    <button type="button" onclick="openCardModal(null, 'bill')" class="px-4 py-2 bg-emerald-50 text-emerald-700 font-semibold text-sm rounded-xl hover:bg-emerald-100 transition border border-emerald-200/60 flex items-center gap-2"><span>💸</span> Nova Conta</button>
+                    <button type="button" onclick="openGoalModal('finance')" class="px-4 py-2 bg-teal-50 text-teal-700 font-semibold text-sm rounded-xl hover:bg-teal-100 transition border border-teal-200/60 flex items-center gap-2"><span>💰</span> Nova Meta</button>
+                    <button type="button" onclick="openGoalModal('recipe')" class="px-4 py-2 bg-orange-50 text-orange-700 font-semibold text-sm rounded-xl hover:bg-orange-100 transition border border-orange-200/60 flex items-center gap-2"><span>🍰</span> Nova Receita</button>
+                </div>
+            </section>
+
             <!-- ============ ROTINA ============ -->
-            <section id="section-rotina">
+            <section id="section-rotina" class="hidden">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
                     <div class="flex flex-wrap items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl w-full lg:w-auto">
                         <button type="button" data-freq="Todas" class="freq-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-semibold transition">Todas</button>
@@ -322,7 +297,7 @@
 
             <form id="card-form" class="p-6 space-y-4">
                 <input type="hidden" id="card-id">
-                <input type="hidden" id="card-kind" value="note"><!-- note | bill -->
+                <input type="hidden" id="card-kind" value="note">
 
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Tipo de Card</label>
@@ -706,7 +681,12 @@
                     if (Array.isArray(data.goals)) { goals = data.goals; localStorage.setItem(STORAGE_KEYS.GOALS, JSON.stringify(goals)); }
                     localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
                     const promotedCount = applyAutoRollover();
-                    if (!document.getElementById('app-container').classList.contains('hidden')) { renderCards(); renderGoals(); }
+                    if (!document.getElementById('app-container').classList.contains('hidden')) { 
+                        renderCards(); 
+                        renderGoals(); 
+                        updateDashboard();
+                        updateAlertsDashboard();
+                    }
                     if (promotedCount > 0) {
                         isApplyingRemoteUpdate = false;
                         await persistAllData();
@@ -839,7 +819,6 @@
             return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         }
 
-        // ================= LÓGICA DE ALERTAS =================
         function getDaysRemaining(dateString) {
             if (!dateString) return 999;
             const today = new Date();
@@ -850,7 +829,7 @@
             return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
         }
 
-                function updateAlertsDashboard() {
+        function updateAlertsDashboard() {
             const dashboard = document.getElementById('alert-dashboard');
             const messagesDiv = document.getElementById('alert-messages');
             
@@ -862,7 +841,7 @@
             cards.forEach(card => {
                 if (card.kind === 'bill' && !isCardCompleted(card)) {
                     const days = getDaysRemaining(card.date);
-                    if (days < 0) billsOverdue++; // NOVO: Contas atrasadas
+                    if (days < 0) billsOverdue++;
                     if (days === 0) billsDueToday++;
                     if (days === 1) billsDueTomorrow++;
                 }
@@ -898,7 +877,54 @@
             }
         }
 
-        // ================= FIM DA LÓGICA DE ALERTAS =================
+        function updateDashboard() {
+            let pendingTasks = 0;
+            let billsThisMonth = 0;
+            let totalSaved = 0;
+            let totalGoals = 0;
+
+            const today = new Date();
+            const currentMonth = today.getMonth();
+            const currentYear = today.getFullYear();
+
+            cards.forEach(card => {
+                if (card.frequency === 'Diária' && !isCardCompleted(card)) {
+                    if (card.checklist && card.checklist.length > 0) {
+                        pendingTasks += card.checklist.filter(t => !t.done).length;
+                    } else if (!card.completed) {
+                        pendingTasks++;
+                    }
+                }
+
+                if (card.kind === 'bill' && !isCardCompleted(card) && card.date) {
+                    const cardDate = new Date(card.date + 'T12:00:00');
+                    if (cardDate.getMonth() === currentMonth && cardDate.getFullYear() === currentYear) {
+                        billsThisMonth += Number(card.bill.totalValue) || 0;
+                    }
+                }
+            });
+
+            goals.forEach(goal => {
+                if (goal.type === 'finance') {
+                    totalSaved += goal.saved;
+                    totalGoals += goal.total;
+                } else if (goal.type === 'book') {
+                    totalSaved += goal.current;
+                    totalGoals += goal.total;
+                }
+            });
+
+            const formatBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const goalPercent = totalGoals > 0 ? Math.round((totalSaved / totalGoals) * 100) : 0;
+
+            const elTasks = document.getElementById('dash-tasks-count');
+            const elBills = document.getElementById('dash-bills-value');
+            const elGoals = document.getElementById('dash-goals-progress');
+
+            if(elTasks) elTasks.textContent = pendingTasks;
+            if(elBills) elBills.textContent = formatBRL(billsThisMonth);
+            if(elGoals) elGoals.textContent = `${goalPercent}%`;
+        }
 
         function setupEventListeners() {
             document.getElementById('login-form').addEventListener('submit', (e) => {
@@ -914,6 +940,7 @@
                     renderGoals();
                     updateAlertsDashboard();
                     updateDashboard();
+                    updateMainTabsUI();
                     showToast('Bem-vinda de volta, Erica!', 'success');
                 } else {
                     errorEl.classList.remove('hidden');
@@ -1012,6 +1039,7 @@
                 closeCardModal();
                 renderCards();
                 updateAlertsDashboard();
+                updateDashboard();
                 await persistAllData();
             });
 
@@ -1072,6 +1100,7 @@
 
                 closeGoalModal();
                 renderGoals();
+                updateDashboard();
                 await persistAllData();
             });
 
@@ -1100,11 +1129,11 @@
                 closeDeleteModal();
                 renderCards();
                 updateAlertsDashboard();
+                updateDashboard();
                 await persistAllData();
                 showToast('Card excluído.', 'info');
             });
 
-            // Fechar menus ao clicar fora
             document.addEventListener('click', (e) => {
                 if (!e.target.closest('.menu-dropdown') && !e.target.closest('button')) {
                     document.querySelectorAll('.menu-dropdown').forEach(el => el.classList.add('hidden'));
@@ -1113,20 +1142,18 @@
         }
 
         function updateMainTabsUI() {
-    document.querySelectorAll('.main-tab').forEach(btn => {
-        const isActive = btn.getAttribute('data-main-tab') === mainTab;
-        btn.className = 'main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition ' + (isActive ? 'tab-active' : 'text-slate-600 hover:text-slate-900');
-    });
-    // Mostra ou esconde as seções corretamente
-    document.getElementById('section-resumo').classList.toggle('hidden', mainTab !== 'resumo');
-    document.getElementById('section-rotina').classList.toggle('hidden', mainTab !== 'rotina');
-    document.getElementById('section-metas').classList.toggle('hidden', mainTab !== 'metas');
-    
-    // Se estiver na aba resumo, calcula os valores
-    if (mainTab === 'resumo') {
-        updateDashboard();
-    }
-}
+            document.querySelectorAll('.main-tab').forEach(btn => {
+                const isActive = btn.getAttribute('data-main-tab') === mainTab;
+                btn.className = 'main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition ' + (isActive ? 'tab-active' : 'text-slate-600 hover:text-slate-900');
+            });
+            document.getElementById('section-resumo').classList.toggle('hidden', mainTab !== 'resumo');
+            document.getElementById('section-rotina').classList.toggle('hidden', mainTab !== 'rotina');
+            document.getElementById('section-metas').classList.toggle('hidden', mainTab !== 'metas');
+            
+            if (mainTab === 'resumo') {
+                updateDashboard();
+            }
+        }
 
         function updateFrequencyTabsUI() {
             document.querySelectorAll('.freq-tab').forEach(btn => {
@@ -1135,60 +1162,6 @@
             });
         }
 
-        function updateDashboard() {
-    let pendingTasks = 0;
-    let billsThisMonth = 0;
-    let totalSaved = 0;
-    let totalGoals = 0;
-
-    const today = new Date();
-    const currentMonth = today.getMonth();
-    const currentYear = today.getFullYear();
-
-    cards.forEach(card => {
-        // Conta tarefas diárias pendentes
-        if (card.frequency === 'Diária' && !isCardCompleted(card)) {
-            if (card.checklist && card.checklist.length > 0) {
-                pendingTasks += card.checklist.filter(t => !t.done).length;
-            } else if (!card.completed) {
-                pendingTasks++;
-            }
-        }
-
-        // Soma contas do mês atual que não foram pagas
-        if (card.kind === 'bill' && !isCardCompleted(card) && card.date) {
-            const cardDate = new Date(card.date + 'T12:00:00');
-            if (cardDate.getMonth() === currentMonth && cardDate.getFullYear() === currentYear) {
-                billsThisMonth += Number(card.bill.totalValue) || 0;
-            }
-        }
-    });
-
-    // Soma progresso de metas (financeiras e de escrita)
-    goals.forEach(goal => {
-        if (goal.type === 'finance') {
-            totalSaved += goal.saved;
-            totalGoals += goal.total;
-        } else if (goal.type === 'book') {
-            totalSaved += goal.current;
-            totalGoals += goal.total;
-        }
-    });
-
-    const formatBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    const goalPercent = totalGoals > 0 ? Math.round((totalSaved / totalGoals) * 100) : 0;
-
-    // Atualiza os elementos na tela
-    const elTasks = document.getElementById('dash-tasks-count');
-    const elBills = document.getElementById('dash-bills-value');
-    const elGoals = document.getElementById('dash-goals-progress');
-
-    if(elTasks) elTasks.textContent = pendingTasks;
-    if(elBills) elBills.textContent = formatBRL(billsThisMonth);
-    if(elGoals) elGoals.textContent = `${goalPercent}%`;
-}
-
-        // ================= RENDER CARDS =================
         function renderCards() {
             const grid = document.getElementById('cards-grid');
             const emptyState = document.getElementById('empty-state');
@@ -1308,7 +1281,6 @@
                         </form>
                     </div>
                 </div>
-                <!-- RODAPÉ LIMPO -->
                 <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-between gap-2 min-h-[46px]">
                     <div>
                         ${(!cardDone && nextFreqLabel) ? `<button type="button" onclick="promoteCardManually('${card.id}')" class="px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 rounded-lg transition">Adiar &rarr; ${nextFreqLabel}</button>` : ''}
@@ -1318,103 +1290,99 @@
         }
 
         function renderBillCard(card, urgencyStyles) {
-    const style = urgencyStyles[card.urgency] || urgencyStyles.green;
-    const bill = card.bill || {};
-    const total = Number(bill.totalValue) || 0;
-    const installments = Number(bill.installments) || 1;
-    const paid = Number(bill.paidInstallments) || 0;
-    const perInstallment = installments > 0 ? total / installments : total;
-    const paidValue = perInstallment * paid;
-    const remainingValue = total - paidValue;
-    const percent = installments > 0 ? Math.round((paid / installments) * 100) : 0;
-    const done = paid >= installments;
-    const formatBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const style = urgencyStyles[card.urgency] || urgencyStyles.green;
+            const bill = card.bill || {};
+            const total = Number(bill.totalValue) || 0;
+            const installments = Number(bill.installments) || 1;
+            const paid = Number(bill.paidInstallments) || 0;
+            const perInstallment = installments > 0 ? total / installments : total;
+            const paidValue = perInstallment * paid;
+            const remainingValue = total - paidValue;
+            const percent = installments > 0 ? Math.round((paid / installments) * 100) : 0;
+            const done = paid >= installments;
+            const formatBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-    // LÓGICA DE ALERTA ATUALIZADA (INCLUINDO ATRASOS)
-    const daysLeft = getDaysRemaining(card.date);
-    const isOverdue = !done && daysLeft < 0; // Atrasada
-    const isAlert = !done && daysLeft >= 0 && daysLeft <= 1; // Vence hoje ou amanhã
-    
-    // Se estiver atrasada, força a borda vermelha pulsante
-    const alertClass = (isAlert || isOverdue) ? 'alert-pulse border-rose-500' : style.border;
-    
-    let alertBadge = '';
-    if (!done) {
-        if (isOverdue) {
-            alertBadge = `<span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse mt-1 inline-block">🚨 ATRASADA</span>`;
-        } else if (daysLeft === 0) {
-            alertBadge = `<span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-bounce mt-1 inline-block">⚠️ Vence HOJE</span>`;
-        } else if (daysLeft === 1) {
-            alertBadge = `<span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 inline-block">⏰ Vence AMANHÃ</span>`;
-        }
-    }
+            const daysLeft = getDaysRemaining(card.date);
+            const isOverdue = !done && daysLeft < 0;
+            const isAlert = !done && daysLeft >= 0 && daysLeft <= 1;
+            
+            const alertClass = (isAlert || isOverdue) ? 'alert-pulse border-rose-500' : style.border;
+            
+            let alertBadge = '';
+            if (!done) {
+                if (isOverdue) {
+                    alertBadge = `<span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse mt-1 inline-block">🚨 ATRASADA</span>`;
+                } else if (daysLeft === 0) {
+                    alertBadge = `<span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-bounce mt-1 inline-block">⚠️ Vence HOJE</span>`;
+                } else if (daysLeft === 1) {
+                    alertBadge = `<span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 inline-block">⏰ Vence AMANHÃ</span>`;
+                }
+            }
 
-    return `
-    <article class="card-transition flex flex-col justify-between rounded-2xl ${alertClass} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
-        <div class="h-2 w-full ${(isAlert || isOverdue) ? 'bg-rose-600' : 'bg-gradient-to-r from-emerald-400 to-teal-500'}"></div>
-        <div class="p-5 flex-1 flex flex-col">
-            <div class="flex items-center justify-between gap-2 mb-3 relative">
-                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💸 Conta a Pagar</span>
-                <div class="flex items-center gap-2">
-                    <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200">
-                        <button type="button" onclick="changeCardUrgency('${card.id}','green')" class="w-4 h-4 rounded-full bg-emerald-500 ${card.urgency==='green'?'ring-2 ring-offset-1 ring-emerald-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
-                        <button type="button" onclick="changeCardUrgency('${card.id}','yellow')" class="w-4 h-4 rounded-full bg-amber-400 ${card.urgency==='yellow'?'ring-2 ring-offset-1 ring-amber-500 scale-110':'opacity-50 hover:opacity-100'}"></button>
-                        <button type="button" onclick="changeCardUrgency('${card.id}','red')" class="w-4 h-4 rounded-full bg-rose-500 ${card.urgency==='red'?'ring-2 ring-offset-1 ring-rose-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
-                    </div>
-                    
-                    <!-- MENU 3 PONTINHOS -->
-                    <div class="relative">
-                        <button type="button" onclick="toggleCardMenu(event, '${card.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
-                        </button>
-                        <div id="menu-${card.id}" class="menu-dropdown hidden absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-30 py-1">
-                            <button type="button" onclick="openCardModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">✏️ Editar</button>
-                            <button type="button" onclick="openDeleteModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">🗑️ Excluir</button>
+            return `
+            <article class="card-transition flex flex-col justify-between rounded-2xl ${alertClass} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
+                <div class="h-2 w-full ${(isAlert || isOverdue) ? 'bg-rose-600' : 'bg-gradient-to-r from-emerald-400 to-teal-500'}"></div>
+                <div class="p-5 flex-1 flex flex-col">
+                    <div class="flex items-center justify-between gap-2 mb-3 relative">
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💸 Conta a Pagar</span>
+                        <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200">
+                                <button type="button" onclick="changeCardUrgency('${card.id}','green')" class="w-4 h-4 rounded-full bg-emerald-500 ${card.urgency==='green'?'ring-2 ring-offset-1 ring-emerald-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                                <button type="button" onclick="changeCardUrgency('${card.id}','yellow')" class="w-4 h-4 rounded-full bg-amber-400 ${card.urgency==='yellow'?'ring-2 ring-offset-1 ring-amber-500 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                                <button type="button" onclick="changeCardUrgency('${card.id}','red')" class="w-4 h-4 rounded-full bg-rose-500 ${card.urgency==='red'?'ring-2 ring-offset-1 ring-rose-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
+                            </div>
+                            
+                            <!-- MENU 3 PONTINHOS -->
+                            <div class="relative">
+                                <button type="button" onclick="toggleCardMenu(event, '${card.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
+                                </button>
+                                <div id="menu-${card.id}" class="menu-dropdown hidden absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-lg border border-slate-200 z-30 py-1">
+                                    <button type="button" onclick="openCardModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2">✏️ Editar</button>
+                                    <button type="button" onclick="openDeleteModal('${card.id}')" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">🗑️ Excluir</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
+                    
+                    ${alertBadge}
+
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1 ${done?'line-through text-slate-400':''} mt-1">${escapeHTML(card.title)}</h3>
+                    <p class="text-xs text-slate-500 mb-3">
+                        <strong>Credor:</strong> ${escapeHTML(bill.creditorName || '—')}
+                        · <strong>Tipo:</strong> ${escapeHTML(bill.creditorType || '—')}
+                    </p>
+
+                    <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/60 mb-3 space-y-1">
+                        <p class="text-xs text-emerald-900 font-medium">Valor Total: <strong>${formatBRL(total)}</strong></p>
+                        ${installments === 1 ? `<p class="text-xs text-emerald-900 font-medium">Pagamento: <strong>À vista</strong></p>` : `<p class="text-xs text-emerald-900 font-medium">Parcela (${installments}x): <strong>${formatBRL(perInstallment)}</strong></p>`}
+                        <p class="text-xs text-emerald-900 font-medium">Pago: <strong>${formatBRL(paidValue)}</strong> (${paid}/${installments})</p>
+                        <p class="text-xs text-rose-700 font-semibold">Falta: ${formatBRL(remainingValue)}</p>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5"><span>Progresso</span><span>${percent}%</span></div>
+                    <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden mb-3"><div class="h-full bg-emerald-500 transition-all duration-300" style="width:${percent}%"></div></div>
+
+                    ${card.notes ? `<p class="text-xs text-slate-600 bg-white/75 rounded-xl p-2 border border-slate-200/60 mb-3 whitespace-pre-line">${escapeHTML(card.notes)}</p>` : ''}
+
+                    <div class="mt-auto flex items-center gap-2">
+                        <button type="button" onclick="payBillInstallment('${card.id}', 1)" ${done?'disabled':''} class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition">✓ Pagar parcela</button>
+                        <button type="button" onclick="payBillInstallment('${card.id}', -1)" ${paid<=0?'disabled':''} class="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold rounded-xl transition">−</button>
+                    </div>
                 </div>
-            </div>
-            
-            ${alertBadge}
+                <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-1.5 min-h-[46px]"></div>
+            </article>`;
+        }
 
-            <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1 ${done?'line-through text-slate-400':''} mt-1">${escapeHTML(card.title)}</h3>
-            <p class="text-xs text-slate-500 mb-3">
-                <strong>Credor:</strong> ${escapeHTML(bill.creditorName || '—')}
-                · <strong>Tipo:</strong> ${escapeHTML(bill.creditorType || '—')}
-            </p>
-
-            <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/60 mb-3 space-y-1">
-                <p class="text-xs text-emerald-900 font-medium">Valor Total: <strong>${formatBRL(total)}</strong></p>
-                ${installments === 1 ? `<p class="text-xs text-emerald-900 font-medium">Pagamento: <strong>À vista</strong></p>` : `<p class="text-xs text-emerald-900 font-medium">Parcela (${installments}x): <strong>${formatBRL(perInstallment)}</strong></p>`}
-                <p class="text-xs text-emerald-900 font-medium">Pago: <strong>${formatBRL(paidValue)}</strong> (${paid}/${installments})</p>
-                <p class="text-xs text-rose-700 font-semibold">Falta: ${formatBRL(remainingValue)}</p>
-            </div>
-
-            <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5"><span>Progresso</span><span>${percent}%</span></div>
-            <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden mb-3"><div class="h-full bg-emerald-500 transition-all duration-300" style="width:${percent}%"></div></div>
-
-            ${card.notes ? `<p class="text-xs text-slate-600 bg-white/75 rounded-xl p-2 border border-slate-200/60 mb-3 whitespace-pre-line">${escapeHTML(card.notes)}</p>` : ''}
-
-            <div class="mt-auto flex items-center gap-2">
-                <button type="button" onclick="payBillInstallment('${card.id}', 1)" ${done?'disabled':''} class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition">✓ Pagar parcela</button>
-                <button type="button" onclick="payBillInstallment('${card.id}', -1)" ${paid<=0?'disabled':''} class="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold rounded-xl transition">−</button>
-            </div>
-        </div>
-        <!-- RODAPÉ LIMPO -->
-        <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-1.5 min-h-[46px]"></div>
-    </article>`;
-}
-
-        // ================= AÇÕES =================
         window.toggleCardCompleted = async (id) => {
             const c = cards.find(x => x.id === id); if (!c) return;
-            c.completed = !c.completed; renderCards(); updateAlertsDashboard(); await persistAllData();
+            c.completed = !c.completed; renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
         };
         window.promoteCardManually = async (id) => {
             const c = cards.find(x => x.id === id); if (!c) return;
             const step = getNextFrequencyStep(c.frequency, c.date); if (!step) return;
             c.frequency = step.frequency; c.date = step.date;
-            renderCards(); updateAlertsDashboard(); await persistAllData();
+            renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
             showToast(`Card movido para ${step.frequency}.`, 'info');
         };
         window.changeCardUrgency = async (id, u) => {
@@ -1424,19 +1392,19 @@
         window.toggleChecklistItem = async (cid, iid) => {
             const c = cards.find(x => x.id === cid); if (!c) return;
             const it = c.checklist.find(i => i.id === iid); if (!it) return;
-            it.done = !it.done; renderCards(); updateAlertsDashboard(); await persistAllData();
+            it.done = !it.done; renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
         };
         window.removeChecklistItem = async (cid, iid) => {
             const c = cards.find(x => x.id === cid); if (!c) return;
             c.checklist = c.checklist.filter(i => i.id !== iid);
-            renderCards(); updateAlertsDashboard(); await persistAllData();
+            renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
         };
         window.addQuickChecklistItem = async (e, cid) => {
             e.preventDefault();
             const input = e.target.querySelector('input'); const txt = input.value.trim(); if (!txt) return;
             const c = cards.find(x => x.id === cid); if (!c) return;
             c.checklist.push({ id: generateId(), text: txt, done: false });
-            input.value = ''; renderCards(); updateAlertsDashboard(); await persistAllData();
+            input.value = ''; renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
         };
 
         window.setBillCashPayment = () => {
@@ -1449,21 +1417,20 @@
             const c = cards.find(x => x.id === id); if (!c || !c.bill) return;
             const inst = c.bill.installments || 1;
             c.bill.paidInstallments = Math.max(0, Math.min((c.bill.paidInstallments || 0) + delta, inst));
-            renderCards(); updateAlertsDashboard(); await persistAllData();
+            renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
             if (delta > 0) showToast('Parcela registrada!', 'success');
         };
 
         window.updateBookProgress = async (id, delta) => {
             const g = goals.find(x => x.id === id); if (!g) return;
             g.current = Math.max(0, Math.min(g.current + delta, g.total));
-            renderGoals(); await persistAllData();
+            renderGoals(); updateDashboard(); await persistAllData();
         };
         window.deleteGoal = async (id) => {
             if (!confirm('Excluir este registro?')) return;
-            goals = goals.filter(g => g.id !== id); renderGoals(); await persistAllData();
+            goals = goals.filter(g => g.id !== id); renderGoals(); updateDashboard(); await persistAllData();
         };
 
-        // NOVA FUNÇÃO: Abrir e fechar menu do card
         window.toggleCardMenu = (event, cardId) => {
             event.stopPropagation();
             document.querySelectorAll('.menu-dropdown').forEach(el => {
@@ -1473,7 +1440,6 @@
             menu.classList.toggle('hidden');
         };
 
-        // ================= MODAIS =================
         window.openCardModal = function (cardId = null, forceKind = null) {
             const modal = document.getElementById('card-modal');
             const form = document.getElementById('card-form');
@@ -1595,7 +1561,7 @@
             const g = goals.find(x => x.id === goalId); if (!g) return;
             const v = prompt('Quanto deseja depositar? (R$)', '100'); if (v === null) return;
             const d = parseFloat(v.replace(',', '.')); if (isNaN(d) || d <= 0) { showToast('Valor inválido.', 'error'); return; }
-            g.saved = Math.min(g.saved + d, g.total); renderGoals(); persistAllData();
+            g.saved = Math.min(g.saved + d, g.total); renderGoals(); updateDashboard(); persistAllData();
             showToast(`Depósito de R$ ${d.toFixed(2)} registrado!`, 'success');
         };
 
@@ -1605,7 +1571,7 @@
             const d = parseFloat(v.replace(',', '.'));
             if (isNaN(d) || d <= 0) { showToast('Valor inválido.', 'error'); return; }
             if (d > g.saved) { showToast('Valor de retirada maior que o saldo guardado.', 'error'); return; }
-            g.saved -= d; renderGoals(); persistAllData();
+            g.saved -= d; renderGoals(); updateDashboard(); persistAllData();
             showToast(`Retirada de R$ ${d.toFixed(2)} registrada!`, 'info');
         };
 
@@ -1624,7 +1590,6 @@
             document.getElementById('login-error').classList.add('hidden');
         };
 
-        // ================= METAS E RECEITAS RENDER =================
         function renderGoals() {
             const grid = document.getElementById('goals-grid');
             const emptyState = document.getElementById('goals-empty-state');
@@ -1674,7 +1639,6 @@
                         <span class="flex-1 text-center text-xs font-semibold text-slate-600">+1 / −1</span>
                     </div>
                 </div>
-                <!-- RODAPÉ LIMPO -->
                 <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end min-h-[46px]"></div>
             </article>`;
         }
@@ -1740,7 +1704,6 @@
                         <button type="button" onclick="openWithdrawModal('${goal.id}')" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl transition">- Retirar</button>
                     </div>
                 </div>
-                <!-- RODAPÉ LIMPO -->
                 <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end min-h-[46px]"></div>
             </article>`;
         }
@@ -1780,12 +1743,10 @@
                         <p class="text-xs text-slate-600 whitespace-pre-line">${escapeHTML(goal.steps)}</p>
                     </div>` : ''}
                 </div>
-                <!-- RODAPÉ LIMPO -->
                 <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end min-h-[46px]"></div>
             </article>`;
         }
 
-        // ================= BACKUP =================
         window.exportBackupJSON = () => {
             const normalizedGoals = goals.map(g => {
                 if (g.type === 'finance') {
@@ -1818,7 +1779,7 @@
                     if (p.goals) goals = p.goals;
                     if (p.password) localStorage.setItem(STORAGE_KEYS.PASSWORD, p.password);
                     if (p.securityAnswer) localStorage.setItem(STORAGE_KEYS.SECURITY_ANSWER, p.securityAnswer);
-                    renderCards(); renderGoals(); updateAlertsDashboard(); await persistAllData();
+                    renderCards(); renderGoals(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
                     showToast('Backup restaurado!', 'success');
                 } catch { showToast('Arquivo inválido.', 'error'); }
                 finally { event.target.value = ''; }
@@ -1826,7 +1787,6 @@
             reader.readAsText(file);
         };
 
-        // ================= UTILS =================
         function generateId() { return Date.now().toString(36) + Math.random().toString(36).substring(2, 7); }
         function getTodayISO() { return formatDateToISO(new Date()); }
         function formatDateBR(s) { if (!s) return ''; const p = s.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s; }
