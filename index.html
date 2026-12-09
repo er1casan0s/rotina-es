@@ -624,7 +624,8 @@
             SECURITY_ANSWER: 'es2026_security_answer',
             CARDS: 'es2026_rotina_cards',
             GOALS: 'es2026_rotina_goals',
-            INITIALIZED: 'es2026_rotina_initialized'
+            INITIALIZED: 'es2026_rotina_initialized',
+            DIRTY: 'es2026_rotina_dirty'
         };
 
         const DEFAULT_PASSWORD = '@Es918273';
@@ -645,6 +646,13 @@
         let userDocRef = null;
         let isCloudReady = false;
         let isApplyingRemoteUpdate = false;
+        // Alterações locais ainda não confirmadas pela nuvem (sobrevive a recarregar a página)
+        let cloudDirty = localStorage.getItem('es2026_rotina_dirty') === '1';
+        let lastWriteFailed = false;
+        function setCloudDirty(v) {
+            cloudDirty = v;
+            try { localStorage.setItem('es2026_rotina_dirty', v ? '1' : '0'); } catch(e) {}
+        }
 
         function initApp() {
             initPasswordStorage();
@@ -694,6 +702,14 @@
             if (!userDocRef) return;
             onSnapshot(userDocRef, async (snapshot) => {
                 isCloudReady = true;
+                // Há alterações locais não salvas na nuvem: NÃO sobrescrever o que o usuário digitou
+                if (cloudDirty || snapshot.metadata.hasPendingWrites) {
+                    if (cloudDirty && !snapshot.metadata.hasPendingWrites) {
+                        updateCloudStatus('offline', 'Salvo localmente');
+                        if (!lastWriteFailed) persistAllData();
+                    }
+                    return;
+                }
                 updateCloudStatus('synced', 'Nuvem sincronizada');
                 if (snapshot.exists()) {
                     const data = snapshot.data();
@@ -780,22 +796,30 @@
 
         async function persistAllData() {
             saveAllToLocal();
+            setCloudDirty(true);
             if (isCloudReady && userDocRef && !isApplyingRemoteUpdate) {
                 try {
                     updateCloudStatus('syncing', 'Sincronizando...');
-                    await setDoc(userDocRef, {
+                    // JSON remove valores "undefined", que o Firestore rejeita
+                    const payload = JSON.parse(JSON.stringify({
                         cards, goals,
                         password: getStoredPassword(),
                         securityAnswer: getStoredSecurityAnswer(),
                         updatedAt: Date.now()
-                    }, { merge: true });
+                    }));
+                    await setDoc(userDocRef, payload, { merge: true });
+                    lastWriteFailed = false;
+                    setCloudDirty(false);
                     updateCloudStatus('synced', 'Nuvem sincronizada');
                 } catch (err) {
-                    console.warn("Erro ao salvar:", err);
+                    console.error("Erro ao salvar na nuvem:", err);
+                    lastWriteFailed = true;
                     updateCloudStatus('offline', 'Salvo localmente');
+                    showToast('Não consegui salvar na nuvem (' + (err.code || err.message || 'erro') + '). Seus dados foram mantidos neste aparelho.', 'error');
                 }
             }
         }
+        window.addEventListener('online', () => { if (cloudDirty) { lastWriteFailed = false; persistAllData(); } });
 
         function isCardCompleted(card) {
             if (card.kind === 'bill') {
