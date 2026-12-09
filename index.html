@@ -20,6 +20,16 @@
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(148,163,184,0.4); border-radius: 9999px; }
         .tab-active { background-color: white; color: #4f46e5; box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); }
+        
+        /* ANIMAÇÃO DE PULSO PARA CONTAS VENCENDO */
+        @keyframes pulse-border {
+            0%, 100% { border-color: #f43f5e; box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4); }
+            50% { border-color: #fecdd3; box-shadow: 0 0 0 6px rgba(244, 63, 94, 0); }
+        }
+        .alert-pulse {
+            animation: pulse-border 2s infinite;
+            border-width: 2px;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-indigo-100 selection:text-indigo-900">
@@ -116,10 +126,24 @@
         </header>
 
         <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+            
+            <!-- NOVO: DASHBOARD DE ALERTAS -->
+            <div id="alert-dashboard" class="hidden bg-white rounded-2xl shadow-sm border border-rose-200/80 p-4 sm:p-5 mb-6 animate-pulse-slow">
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-sm font-bold text-slate-800">Atenção para os prazos de hoje!</h3>
+                        <div id="alert-messages" class="text-xs text-slate-600 mt-1 space-y-1"></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Abas principais -->
             <div class="flex items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl w-full sm:w-auto mb-6">
                 <button type="button" data-main-tab="rotina" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition tab-active">📋 Rotina & Anotações</button>
-                <button type="button" data-main-tab="metas" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900">🎯 Metas</button>
+                <button type="button" data-main-tab="metas" class="main-tab flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:text-slate-900">🎯 Metas & Receitas</button>
             </div>
 
             <!-- ============ ROTINA ============ -->
@@ -143,7 +167,6 @@
                             <option value="yellow">🟡 Avisos</option>
                             <option value="red">🔴 Urgência</option>
                         </select>
-                        <!-- NOVO BOTÃO: CONTA A PAGAR -->
                         <button type="button" onclick="openCardModal(null, 'bill')" class="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm rounded-xl shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2 shrink-0">
                             <span>💸</span><span>Conta a Pagar</span>
                         </button>
@@ -186,7 +209,6 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="openGoalModal('book')" class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm rounded-xl shadow-md shadow-purple-200 transition flex items-center gap-2"><span>📖</span> Meta de Escrita</button>
                         <button type="button" onclick="openGoalModal('finance')" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-md shadow-emerald-200 transition flex items-center gap-2"><span>💰</span> Meta Financeira</button>
-                        <!-- BOTÃO RECEITA CULINÁRIA -->
                         <button type="button" onclick="openGoalModal('recipe')" class="px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm rounded-xl shadow-md shadow-orange-200 transition flex items-center gap-2"><span>🍰</span> Receita Culinária</button>
                     </div>
                 </div>
@@ -224,7 +246,6 @@
                 <input type="hidden" id="card-id">
                 <input type="hidden" id="card-kind" value="note"><!-- note | bill -->
 
-                <!-- Tipo de Card -->
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Tipo de Card</label>
                     <div class="grid grid-cols-2 gap-2">
@@ -260,7 +281,6 @@
                     </div>
                 </div>
 
-                <!-- Campos exclusivos de CONTA A PAGAR -->
                 <div id="bill-fields" class="hidden space-y-4 p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200">
                     <p class="text-xs font-bold text-emerald-800 uppercase tracking-wide">Detalhes da Conta</p>
 
@@ -286,7 +306,6 @@
                             <input type="number" id="bill-total" min="0" step="0.01" placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm">
                         </div>
                         
-                        <!-- CAMPO DE PARCELAS COM O BOTÃO "À VISTA" -->
                         <div>
                             <label for="bill-installments" class="block text-sm font-semibold text-slate-700 mb-1 flex items-center justify-between">
                                 <span>Nº de Parcelas *</span>
@@ -357,7 +376,6 @@
                 <input type="hidden" id="goal-id">
                 <input type="hidden" id="goal-type">
                 
-                <!-- CAMPOS DE META DE ESCRITA -->
                 <div id="goal-book-fields" class="space-y-4">
                     <div>
                         <label for="goal-book-title" class="block text-sm font-semibold text-slate-700 mb-1">Título da Meta de Escrita *</label>
@@ -389,7 +407,6 @@
                     </div>
                 </div>
                 
-                <!-- CAMPOS DE META FINANCEIRA -->
                 <div id="goal-finance-fields" class="hidden space-y-4">
                     <div>
                         <label for="goal-fin-title" class="block text-sm font-semibold text-slate-700 mb-1">Nome do Objetivo * <span class="text-xs text-slate-400 font-normal">(Pode usar emojis)</span></label>
@@ -428,7 +445,6 @@
                     </div>
                 </div>
 
-                <!-- CAMPOS DE RECEITA CULINÁRIA -->
                 <div id="goal-recipe-fields" class="hidden space-y-4">
                     <div>
                         <label for="goal-rec-title" class="block text-sm font-semibold text-slate-700 mb-1">Nome da Receita * <span class="text-xs text-slate-400 font-normal">(Pode usar emojis)</span></label>
@@ -745,6 +761,64 @@
             return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         }
 
+        // ================= LÓGICA DE ALERTAS (NOVO) =================
+        function getDaysRemaining(dateString) {
+            if (!dateString) return 999;
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const target = new Date(dateString + 'T12:00:00'); // Meio-dia para evitar problemas de fuso
+            target.setHours(0,0,0,0);
+            const diffTime = target - today;
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        function updateAlertsDashboard() {
+            const dashboard = document.getElementById('alert-dashboard');
+            const messagesDiv = document.getElementById('alert-messages');
+            
+            let billsDueToday = 0;
+            let billsDueTomorrow = 0;
+            let tasksPendingToday = 0;
+
+            cards.forEach(card => {
+                // Verifica contas a pagar que vencem hoje ou amanhã e não estão pagas
+                if (card.kind === 'bill' && !isCardCompleted(card)) {
+                    const days = getDaysRemaining(card.date);
+                    if (days === 0) billsDueToday++;
+                    if (days === 1) billsDueTomorrow++;
+                }
+                
+                // Verifica tarefas do checklist de hoje
+                if (card.frequency === 'Diária' && !isCardCompleted(card)) {
+                    if (card.checklist && card.checklist.length > 0) {
+                        tasksPendingToday += card.checklist.filter(t => !t.done).length;
+                    } else if (!card.completed) {
+                        tasksPendingToday++;
+                    }
+                }
+            });
+
+            let html = '';
+            if (billsDueToday > 0) {
+                html += `<p class="flex items-center gap-1.5 text-rose-700 font-medium"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Você tem <strong>${billsDueToday} conta(s)</strong> vencendo <strong>HOJE</strong>.</p>`;
+            }
+            if (billsDueTomorrow > 0) {
+                html += `<p class="flex items-center gap-1.5 text-amber-700 font-medium"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Você tem <strong>${billsDueTomorrow} conta(s)</strong> vencendo <strong>AMANHÃ</strong>.</p>`;
+            }
+            if (tasksPendingToday > 0) {
+                html += `<p class="flex items-center gap-1.5 text-indigo-700 font-medium"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> Você tem <strong>${tasksPendingToday} tarefa(s)</strong> pendente(s) na rotina diária.</p>`;
+            }
+
+            if (html) {
+                messagesDiv.innerHTML = html;
+                dashboard.classList.remove('hidden');
+            } else {
+                dashboard.classList.add('hidden');
+            }
+        }
+
+        // ================= FIM DA LÓGICA DE ALERTAS =================
+
         function setupEventListeners() {
             document.getElementById('login-form').addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -755,7 +829,9 @@
                     document.getElementById('login-password').value = '';
                     document.getElementById('login-screen').classList.add('hidden');
                     document.getElementById('app-container').classList.remove('hidden');
-                    renderCards(); renderGoals();
+                    renderCards(); 
+                    renderGoals();
+                    updateAlertsDashboard(); // Atualiza alertas ao entrar
                     showToast('Bem-vinda de volta, Erica!', 'success');
                 } else {
                     errorEl.classList.remove('hidden');
@@ -853,10 +929,10 @@
                 }
                 closeCardModal();
                 renderCards();
+                updateAlertsDashboard(); // Atualiza alertas após salvar
                 await persistAllData();
             });
 
-            // SUBMIT DO FORMULÁRIO DE METAS E RECEITAS
             document.getElementById('goal-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const id = document.getElementById('goal-id').value;
@@ -896,7 +972,6 @@
                         showToast('Meta criada!', 'success');
                     }
                 } else if (type === 'recipe') {
-                    // RECEITA CULINÁRIA
                     const title = document.getElementById('goal-rec-title').value.trim();
                     const ingredients = document.getElementById('goal-rec-ingredients').value.trim();
                     const steps = document.getElementById('goal-rec-steps').value.trim();
@@ -942,6 +1017,7 @@
                 cards = cards.filter(c => c.id !== cardToDeleteId);
                 closeDeleteModal();
                 renderCards();
+                updateAlertsDashboard(); // Atualiza alertas após excluir
                 await persistAllData();
                 showToast('Card excluído.', 'info');
             });
@@ -1044,7 +1120,6 @@
                                 <span class="text-xs font-semibold ${cardDone?'line-through text-slate-400':'text-slate-700'}">Marcar como concluída</span>
                             </label>
                         `}
-                        <!-- CHECKLIST ORDENADO: NÃO CONCLUÍDOS PRIMEIRO -->
                         <ul class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar mb-3">
                             ${card.checklist
                                 .slice()
@@ -1090,9 +1165,19 @@
             const done = paid >= installments;
             const formatBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+            // VERIFICAÇÃO DE ALERTA PARA O CARD
+            const daysLeft = getDaysRemaining(card.date);
+            const isAlert = !done && daysLeft >= 0 && daysLeft <= 1;
+            const alertClass = isAlert ? 'alert-pulse' : style.border;
+            let alertBadge = '';
+            if (!done) {
+                if (daysLeft === 0) alertBadge = `<span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-bounce mt-1 inline-block">⚠️ Vence HOJE</span>`;
+                else if (daysLeft === 1) alertBadge = `<span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 inline-block">⏰ Vence AMANHÃ</span>`;
+            }
+
             return `
-            <article class="card-transition flex flex-col justify-between rounded-2xl border-2 ${style.border} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
-                <div class="h-2 w-full bg-gradient-to-r from-emerald-400 to-teal-500"></div>
+            <article class="card-transition flex flex-col justify-between rounded-2xl ${alertClass} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
+                <div class="h-2 w-full ${isAlert ? 'bg-rose-600' : 'bg-gradient-to-r from-emerald-400 to-teal-500'}"></div>
                 <div class="p-5 flex-1 flex flex-col">
                     <div class="flex items-center justify-between gap-2 mb-3">
                         <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💸 Conta a Pagar</span>
@@ -1102,7 +1187,11 @@
                             <button type="button" onclick="changeCardUrgency('${card.id}','red')" class="w-4 h-4 rounded-full bg-rose-500 ${card.urgency==='red'?'ring-2 ring-offset-1 ring-rose-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
                         </div>
                     </div>
-                    <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1 ${done?'line-through text-slate-400':''}">${escapeHTML(card.title)}</h3>
+                    
+                    <!-- BADGE DE ALERTA -->
+                    ${alertBadge}
+
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-snug mb-1 ${done?'line-through text-slate-400':''} mt-1">${escapeHTML(card.title)}</h3>
                     <p class="text-xs text-slate-500 mb-3">
                         <strong>Credor:</strong> ${escapeHTML(bill.creditorName || '—')}
                         · <strong>Tipo:</strong> ${escapeHTML(bill.creditorType || '—')}
@@ -1111,7 +1200,6 @@
                     <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/60 mb-3 space-y-1">
                         <p class="text-xs text-emerald-900 font-medium">Valor Total: <strong>${formatBRL(total)}</strong></p>
                         
-                        <!-- CONDIÇÃO: MOSTRA "À VISTA" SE FOR 1 PARCELA -->
                         ${installments === 1 ? `
                             <p class="text-xs text-emerald-900 font-medium">Pagamento: <strong>À vista</strong></p>
                         ` : `
@@ -1152,13 +1240,13 @@
         // ================= AÇÕES =================
         window.toggleCardCompleted = async (id) => {
             const c = cards.find(x => x.id === id); if (!c) return;
-            c.completed = !c.completed; renderCards(); await persistAllData();
+            c.completed = !c.completed; renderCards(); updateAlertsDashboard(); await persistAllData();
         };
         window.promoteCardManually = async (id) => {
             const c = cards.find(x => x.id === id); if (!c) return;
             const step = getNextFrequencyStep(c.frequency, c.date); if (!step) return;
             c.frequency = step.frequency; c.date = step.date;
-            renderCards(); await persistAllData();
+            renderCards(); updateAlertsDashboard(); await persistAllData();
             showToast(`Card movido para ${step.frequency}.`, 'info');
         };
         window.changeCardUrgency = async (id, u) => {
@@ -1168,22 +1256,21 @@
         window.toggleChecklistItem = async (cid, iid) => {
             const c = cards.find(x => x.id === cid); if (!c) return;
             const it = c.checklist.find(i => i.id === iid); if (!it) return;
-            it.done = !it.done; renderCards(); await persistAllData();
+            it.done = !it.done; renderCards(); updateAlertsDashboard(); await persistAllData();
         };
         window.removeChecklistItem = async (cid, iid) => {
             const c = cards.find(x => x.id === cid); if (!c) return;
             c.checklist = c.checklist.filter(i => i.id !== iid);
-            renderCards(); await persistAllData();
+            renderCards(); updateAlertsDashboard(); await persistAllData();
         };
         window.addQuickChecklistItem = async (e, cid) => {
             e.preventDefault();
             const input = e.target.querySelector('input'); const txt = input.value.trim(); if (!txt) return;
             const c = cards.find(x => x.id === cid); if (!c) return;
             c.checklist.push({ id: generateId(), text: txt, done: false });
-            input.value = ''; renderCards(); await persistAllData();
+            input.value = ''; renderCards(); updateAlertsDashboard(); await persistAllData();
         };
 
-        // FUNÇÃO QUE ATIVA O BOTÃO "À VISTA"
         window.setBillCashPayment = () => {
             const installmentsInput = document.getElementById('bill-installments');
             installmentsInput.value = 1;
@@ -1194,7 +1281,7 @@
             const c = cards.find(x => x.id === id); if (!c || !c.bill) return;
             const inst = c.bill.installments || 1;
             c.bill.paidInstallments = Math.max(0, Math.min((c.bill.paidInstallments || 0) + delta, inst));
-            renderCards(); await persistAllData();
+            renderCards(); updateAlertsDashboard(); await persistAllData();
             if (delta > 0) showToast('Parcela registrada!', 'success');
         };
 
@@ -1523,7 +1610,7 @@
                     if (p.goals) goals = p.goals;
                     if (p.password) localStorage.setItem(STORAGE_KEYS.PASSWORD, p.password);
                     if (p.securityAnswer) localStorage.setItem(STORAGE_KEYS.SECURITY_ANSWER, p.securityAnswer);
-                    renderCards(); renderGoals(); await persistAllData();
+                    renderCards(); renderGoals(); updateAlertsDashboard(); await persistAllData();
                     showToast('Backup restaurado!', 'success');
                 } catch { showToast('Arquivo inválido.', 'error'); }
                 finally { event.target.value = ''; }
