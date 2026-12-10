@@ -1288,7 +1288,7 @@
             if (mainTab === 'resumo') {
                 updateDashboard();
             } else if (mainTab === 'rotina') {
-                setTimeout(() => { if(sortableInstance) sortableInstance.destroy(); initSortable(); layoutMasonry(); }, 50);
+                setTimeout(() => { layoutMasonry(); try { initSortable(); } catch (e) { console.error(e); } layoutMasonry(); }, 50);
             }
         }
 
@@ -1309,7 +1309,7 @@
         function initSortable() {
             const grid = document.getElementById('cards-grid');
             if (!grid || typeof Sortable === 'undefined') return;
-            if (sortableInstance) sortableInstance.destroy();
+            try { if (sortableInstance) sortableInstance.destroy(); } catch (e) {}
             sortableInstance = new Sortable(grid, {
                 draggable: 'article',
                 handle: '.drag-handle',          // só arrasta pela alça ⠿ (não atrapalha rolagem/checklist)
@@ -1344,14 +1344,24 @@
         // ================= LAYOUT SEM ESPAÇO VAZIO (MASONRY) =================
         const MASONRY_ROW = 4, MASONRY_GAP = 20;
         let masonryObserver = null;
+        let masonryRetry = null;
         function applyMasonrySpans() {
             const grid = document.getElementById('cards-grid');
             if (!grid) return;
+            let faltou = false;
             Array.from(grid.children).forEach(el => {
                 const h = el.offsetHeight;
                 if (h > 0) el.style.gridRowEnd = 'span ' + Math.ceil((h + MASONRY_GAP) / MASONRY_ROW);
+                else faltou = true;
             });
+            // se algum card ainda não tinha altura (estilos ainda carregando), tenta de novo
+            if (faltou && grid.offsetParent !== null && !masonryRetry) {
+                masonryRetry = setTimeout(() => { masonryRetry = null; applyMasonrySpans(); }, 120);
+            }
         }
+        window.addEventListener('resize', () => requestAnimationFrame(applyMasonrySpans));
+        window.addEventListener('load', () => applyMasonrySpans());
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => applyMasonrySpans());
         function layoutMasonry() {
             const grid = document.getElementById('cards-grid');
             if (!grid) return;
@@ -1414,8 +1424,12 @@
                 return renderNoteCard(card, urgencyStyles);
             }).join('');
 
-            initSortable();
+            // primeiro o layout (nunca pode depender do Sortable), depois o arrastar
             layoutMasonry();
+            try { initSortable(); } catch (e) { console.error('Sortable:', e); }
+            layoutMasonry();
+            requestAnimationFrame(applyMasonrySpans);
+            setTimeout(applyMasonrySpans, 200);
         }
 
         function renderNoteCard(card, urgencyStyles) {
