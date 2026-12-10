@@ -35,7 +35,17 @@
 
         /* ESTILO PARA O DRAG AND DROP */
         .sortable-ghost { opacity: 0.4; background-color: #e0e7ff; border: 2px dashed #6366f1; }
-        .sortable-chosen { transform: scale(1.02); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .sortable-chosen { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .sortable-fallback { transition: none !important; opacity: 0.92; z-index: 9999; }
+        .drag-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; padding: 2px 6px; border-radius: 8px; color: #94a3b8; font-size: 16px; line-height: 1; background: rgba(255,255,255,.8); border: 1px solid #e2e8f0; }
+        .drag-handle:hover { color: #4f46e5; background: #eef2ff; }
+        .drag-handle:active { cursor: grabbing; }
+
+        /* GRADE ESTILO "PINTEREST": cada card tem a altura do seu próprio conteúdo */
+        #cards-grid { display: grid; grid-template-columns: 1fr; column-gap: 1.25rem; grid-auto-rows: 4px; }
+        @media (min-width: 768px)  { #cards-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 1024px) { #cards-grid { grid-template-columns: repeat(3, 1fr); } }
+        #cards-grid > article { align-self: start; margin-bottom: 20px; min-width: 0; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-indigo-100 selection:text-indigo-900">
@@ -254,7 +264,7 @@
                     <div id="cards-counter" class="text-slate-500 font-medium">0 cards exibidos</div>
                 </div>
 
-                <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                <div id="cards-grid"></div>
 
                 <div id="empty-state" class="hidden flex-col items-center justify-center text-center py-16 px-4 bg-white rounded-3xl border border-dashed border-slate-300 mt-4">
                     <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
@@ -1146,6 +1156,7 @@
                             ...(billData ? { bill: billData } : {})
                         };
                         if (!billData) delete cards[idx].bill;
+                        bumpCardToTop(id);
                     }
                     showToast('Card atualizado!', 'success');
                 } else {
@@ -1274,7 +1285,7 @@
             if (mainTab === 'resumo') {
                 updateDashboard();
             } else if (mainTab === 'rotina') {
-                setTimeout(() => { if(sortableInstance) sortableInstance.destroy(); initSortable(); }, 50);
+                setTimeout(() => { if(sortableInstance) sortableInstance.destroy(); initSortable(); layoutMasonry(); }, 50);
             }
         }
 
@@ -1286,45 +1297,65 @@
         }
 
         // ================= DRAG AND DROP (SORTABLEJS) =================
+        // Move o card para o topo da lista (usado sempre que o card é atualizado)
+        function bumpCardToTop(id) {
+            const i = cards.findIndex(c => c.id === id);
+            if (i > 0) { const [c] = cards.splice(i, 1); cards.unshift(c); }
+        }
+
         function initSortable() {
             const grid = document.getElementById('cards-grid');
             if (!grid || typeof Sortable === 'undefined') return;
-            if(sortableInstance) sortableInstance.destroy();
+            if (sortableInstance) sortableInstance.destroy();
             sortableInstance = new Sortable(grid, {
+                draggable: 'article',
+                handle: '.drag-handle',          // só arrasta pela alça ⠿ (não atrapalha rolagem/checklist)
                 animation: 150,
+                forceFallback: true,             // funciona igual no celular (toque) e no PC
+                fallbackOnBody: true,
+                fallbackTolerance: 3,
+                touchStartThreshold: 4,
                 ghostClass: 'sortable-ghost',
                 chosenClass: 'sortable-chosen',
-                onEnd: function (evt) {
-                    const itemEl = evt.item;
-                    
-                    // Pega o ID do card arrastado
-                    const cardId = itemEl.querySelector('button[onclick^="openDeleteModal"]') ? 
-                                   itemEl.querySelector('button[onclick^="openDeleteModal"]').getAttribute('onclick').match(/'([^']+)'/)[1] : 
-                                   null;
-                    
-                    // Pega todos os IDs da tela na nova ordem
-                    const newOrderIds = Array.from(grid.children).map(child => {
-                        const btn = child.querySelector('button[onclick^="openDeleteModal"]');
-                        return btn ? btn.getAttribute('onclick').match(/'([^']+)'/)[1] : null;
-                    }).filter(id => id);
-
-                    if(newOrderIds.length === 0) return;
-
-                    // Reorganiza o array 'cards' com base na nova ordem
-                    const newCards = [];
-                    newOrderIds.forEach(id => {
-                        const c = cards.find(x => x.id === id);
-                        if(c) newCards.push(c);
-                    });
-                    cards.forEach(c => {
-                        if(!newOrderIds.includes(c.id)) newCards.push(c);
-                    });
-
-                    cards = newCards;
+                onEnd: function () {
+                    // IDs dos cards que estão na tela, na nova ordem
+                    const domIds = Array.from(grid.children).map(el => el.dataset.cardId).filter(Boolean);
+                    if (domIds.length === 0) return;
+                    const visible = new Set(domIds);
+                    const byId = {};
+                    cards.forEach(c => { byId[c.id] = c; });
+                    // posições que esses cards ocupam na lista completa (respeita filtros/abas)
+                    const slots = [];
+                    cards.forEach((c, i) => { if (visible.has(c.id)) slots.push(i); });
+                    const next = cards.slice();
+                    slots.forEach((slot, k) => { next[slot] = byId[domIds[k]]; });
+                    cards = next;
+                    applyMasonrySpans();
                     persistAllData();
                     showToast('Ordem atualizada!', 'success');
                 }
             });
+        }
+
+        // ================= LAYOUT SEM ESPAÇO VAZIO (MASONRY) =================
+        const MASONRY_ROW = 4, MASONRY_GAP = 20;
+        let masonryObserver = null;
+        function applyMasonrySpans() {
+            const grid = document.getElementById('cards-grid');
+            if (!grid) return;
+            Array.from(grid.children).forEach(el => {
+                const h = el.offsetHeight;
+                if (h > 0) el.style.gridRowEnd = 'span ' + Math.ceil((h + MASONRY_GAP) / MASONRY_ROW);
+            });
+        }
+        function layoutMasonry() {
+            const grid = document.getElementById('cards-grid');
+            if (!grid) return;
+            applyMasonrySpans();
+            if (typeof ResizeObserver === 'undefined') return;
+            if (!masonryObserver) masonryObserver = new ResizeObserver(() => requestAnimationFrame(applyMasonrySpans));
+            masonryObserver.disconnect();
+            Array.from(grid.children).forEach(el => masonryObserver.observe(el));
         }
 
         // ================= RENDER CARDS =================
@@ -1380,6 +1411,7 @@
             }).join('');
 
             initSortable();
+            layoutMasonry();
         }
 
         function renderNoteCard(card, urgencyStyles) {
@@ -1393,11 +1425,12 @@
             const nextFreqLabel = nextFreqLabels[card.frequency] || null;
 
             return `
-            <article class="card-transition flex flex-col justify-between rounded-2xl border-2 ${style.border} ${style.cardBg} bg-white shadow-xs overflow-hidden ${cardDone ? 'opacity-85' : ''}">
+            <article data-card-id="${card.id}" class="card-transition flex flex-col justify-between rounded-2xl border-2 ${style.border} ${style.cardBg} bg-white shadow-xs overflow-hidden ${cardDone ? 'opacity-85' : ''}">
                 <div class="h-2 w-full ${style.topBar}"></div>
                 <div class="p-5 flex-1 flex flex-col">
                     <div class="flex items-center justify-between gap-2 mb-3 relative">
                         <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="drag-handle" title="Arraste para reordenar">⠿</span>
                             <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800">${escapeHTML(card.frequency)}</span>
                             <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-white/80 px-2 py-0.5 rounded-lg border border-slate-200/80">
                                 <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -1505,11 +1538,11 @@
             }
 
             return `
-            <article class="card-transition flex flex-col justify-between rounded-2xl ${alertClass} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
+            <article data-card-id="${card.id}" class="card-transition flex flex-col justify-between rounded-2xl ${alertClass} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
                 <div class="h-2 w-full ${(isAlert || isOverdue) ? 'bg-rose-600' : 'bg-gradient-to-r from-emerald-400 to-teal-500'}"></div>
                 <div class="p-5 flex-1 flex flex-col">
                     <div class="flex items-center justify-between gap-2 mb-3 relative">
-                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💸 Conta a Pagar</span>
+                        <div class="flex items-center gap-1.5"><span class="drag-handle" title="Arraste para reordenar">⠿</span><span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💸 Conta a Pagar</span></div>
                         <div class="flex items-center gap-2">
                             <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200">
                                 <button type="button" onclick="changeCardUrgency('${card.id}','green')" class="w-4 h-4 rounded-full bg-emerald-500 ${card.urgency==='green'?'ring-2 ring-offset-1 ring-emerald-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
@@ -1560,27 +1593,27 @@
 
         window.toggleCardCompleted = async (id) => {
             const c = cards.find(x => x.id === id); if (!c) return;
-            c.completed = !c.completed; renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
+            c.completed = !c.completed; bumpCardToTop(id); renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
         };
         window.promoteCardManually = async (id) => {
             const c = cards.find(x => x.id === id); if (!c) return;
             const step = getNextFrequencyStep(c.frequency, c.date); if (!step) return;
-            c.frequency = step.frequency; c.date = step.date;
+            c.frequency = step.frequency; c.date = step.date; bumpCardToTop(id);
             renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
             showToast(`Card movido para ${step.frequency}.`, 'info');
         };
         window.changeCardUrgency = async (id, u) => {
             const c = cards.find(x => x.id === id); if (!c || c.urgency === u) return;
-            c.urgency = u; renderCards(); await persistAllData();
+            c.urgency = u; bumpCardToTop(id); renderCards(); await persistAllData();
         };
         window.toggleChecklistItem = async (cid, iid) => {
             const c = cards.find(x => x.id === cid); if (!c) return;
             const it = c.checklist.find(i => i.id === iid); if (!it) return;
-            it.done = !it.done; renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
+            it.done = !it.done; bumpCardToTop(cid); renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
         };
         window.removeChecklistItem = async (cid, iid) => {
             const c = cards.find(x => x.id === cid); if (!c) return;
-            c.checklist = c.checklist.filter(i => i.id !== iid);
+            c.checklist = c.checklist.filter(i => i.id !== iid); bumpCardToTop(cid);
             renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
         };
         window.addQuickChecklistItem = async (e, cid) => {
@@ -1588,7 +1621,7 @@
             const input = e.target.querySelector('input'); const txt = input.value.trim(); if (!txt) return;
             const c = cards.find(x => x.id === cid); if (!c) return;
             c.checklist.push({ id: generateId(), text: txt, done: false });
-            input.value = ''; renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
+            input.value = ''; bumpCardToTop(cid); renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
         };
 
         window.setBillCashPayment = () => {
@@ -1600,7 +1633,7 @@
         window.payBillInstallment = async (id, delta) => {
             const c = cards.find(x => x.id === id); if (!c || !c.bill) return;
             const inst = c.bill.installments || 1;
-            c.bill.paidInstallments = Math.max(0, Math.min((c.bill.paidInstallments || 0) + delta, inst));
+            c.bill.paidInstallments = Math.max(0, Math.min((c.bill.paidInstallments || 0) + delta, inst)); bumpCardToTop(id);
             renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
             if (delta > 0) showToast('Parcela registrada!', 'success');
         };
