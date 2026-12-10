@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- BIBLIOTECA SORTABLE JS PARA DRAG AND DROP -->
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
     <script>
         tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
     </script>
@@ -40,6 +40,9 @@
         .drag-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; padding: 2px 6px; border-radius: 8px; color: #94a3b8; font-size: 16px; line-height: 1; background: rgba(255,255,255,.8); border: 1px solid #e2e8f0; }
         .drag-handle:hover { color: #4f46e5; background: #eef2ff; }
         .drag-handle:active { cursor: grabbing; }
+        .pin-btn { font-size: 13px; line-height: 1; padding: 3px 6px; border-radius: 8px; border: 1px solid #e2e8f0; background: rgba(255,255,255,.8); filter: grayscale(1); opacity: .55; transition: all .15s; }
+        .pin-btn:hover { opacity: 1; }
+        .pin-btn.is-pinned { filter: none; opacity: 1; background: #eef2ff; border-color: #a5b4fc; }
 
         /* GRADE ESTILO "PINTEREST": cada card tem a altura do seu próprio conteúdo */
         #cards-grid { display: grid; grid-template-columns: 1fr; column-gap: 1.25rem; grid-auto-rows: 4px; }
@@ -1311,6 +1314,7 @@
                 draggable: 'article',
                 handle: '.drag-handle',          // só arrasta pela alça ⠿ (não atrapalha rolagem/checklist)
                 animation: 150,
+                onMove: (evt) => !evt.related || !evt.related.dataset || evt.dragged.dataset.pinned === evt.related.dataset.pinned,
                 forceFallback: true,             // funciona igual no celular (toque) e no PC
                 fallbackOnBody: true,
                 fallbackTolerance: 3,
@@ -1405,7 +1409,7 @@
             }
             emptyState.classList.add('hidden'); emptyState.classList.remove('flex');
 
-            grid.innerHTML = filtered.map(card => {
+            grid.innerHTML = [...filtered.filter(c => c.pinned), ...filtered.filter(c => !c.pinned)].map(card => {
                 if (card.kind === 'bill') return renderBillCard(card, urgencyStyles);
                 return renderNoteCard(card, urgencyStyles);
             }).join('');
@@ -1425,12 +1429,13 @@
             const nextFreqLabel = nextFreqLabels[card.frequency] || null;
 
             return `
-            <article data-card-id="${card.id}" class="card-transition flex flex-col justify-between rounded-2xl border-2 ${style.border} ${style.cardBg} bg-white shadow-xs overflow-hidden ${cardDone ? 'opacity-85' : ''}">
+            <article data-card-id="${card.id}" data-pinned="${card.pinned ? '1' : '0'}" class="card-transition flex flex-col justify-between rounded-2xl border-2 ${style.border}${card.pinned ? ' ring-2 ring-indigo-400 ring-offset-2' : ''} ${style.cardBg} bg-white shadow-xs overflow-hidden ${cardDone ? 'opacity-85' : ''}">
                 <div class="h-2 w-full ${style.topBar}"></div>
                 <div class="p-5 flex-1 flex flex-col">
                     <div class="flex items-center justify-between gap-2 mb-3 relative">
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span class="drag-handle" title="Arraste para reordenar">⠿</span>
+                            <button type="button" onclick="togglePinCard('${card.id}')" title="${card.pinned ? 'Desafixar' : 'Fixar no topo'}" class="pin-btn ${card.pinned ? 'is-pinned' : ''}">📌</button>
                             <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800">${escapeHTML(card.frequency)}</span>
                             <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-white/80 px-2 py-0.5 rounded-lg border border-slate-200/80">
                                 <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -1538,11 +1543,12 @@
             }
 
             return `
-            <article data-card-id="${card.id}" class="card-transition flex flex-col justify-between rounded-2xl ${alertClass} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
+            <article data-card-id="${card.id}" data-pinned="${card.pinned ? '1' : '0'}" class="card-transition flex flex-col justify-between rounded-2xl ${alertClass}${card.pinned ? ' ring-2 ring-indigo-400 ring-offset-2' : ''} ${style.cardBg} bg-white shadow-xs overflow-hidden ${done ? 'opacity-85' : ''}">
                 <div class="h-2 w-full ${(isAlert || isOverdue) ? 'bg-rose-600' : 'bg-gradient-to-r from-emerald-400 to-teal-500'}"></div>
                 <div class="p-5 flex-1 flex flex-col">
                     <div class="flex items-center justify-between gap-2 mb-3 relative">
-                        <div class="flex items-center gap-1.5"><span class="drag-handle" title="Arraste para reordenar">⠿</span><span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💸 Conta a Pagar</span></div>
+                        <div class="flex items-center gap-1.5"><span class="drag-handle" title="Arraste para reordenar">⠿</span>
+                            <button type="button" onclick="togglePinCard('${card.id}')" title="${card.pinned ? 'Desafixar' : 'Fixar no topo'}" class="pin-btn ${card.pinned ? 'is-pinned' : ''}">📌</button><span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">💸 Conta a Pagar</span></div>
                         <div class="flex items-center gap-2">
                             <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-slate-200">
                                 <button type="button" onclick="changeCardUrgency('${card.id}','green')" class="w-4 h-4 rounded-full bg-emerald-500 ${card.urgency==='green'?'ring-2 ring-offset-1 ring-emerald-600 scale-110':'opacity-50 hover:opacity-100'}"></button>
@@ -1605,6 +1611,13 @@
         window.changeCardUrgency = async (id, u) => {
             const c = cards.find(x => x.id === id); if (!c || c.urgency === u) return;
             c.urgency = u; bumpCardToTop(id); renderCards(); await persistAllData();
+        };
+        window.togglePinCard = async (id) => {
+            const c = cards.find(x => x.id === id); if (!c) return;
+            c.pinned = !c.pinned;
+            bumpCardToTop(id);
+            renderCards(); await persistAllData();
+            showToast(c.pinned ? 'Card fixado no topo 📌' : 'Card desafixado.', 'info');
         };
         window.toggleChecklistItem = async (cid, iid) => {
             const c = cards.find(x => x.id === cid); if (!c) return;
