@@ -212,7 +212,10 @@
                 <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm mb-8">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <h3 class="text-lg font-bold text-slate-800">💼 Minhas Finanças</h3>
-                        <button type="button" onclick="openFinanceModal()" class="px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/60 rounded-xl transition">✏️ Renda e saldos</button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="toggleCalculator()" class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition">🧮 Calculadora</button>
+                            <button type="button" onclick="openFinanceModal()" class="px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/60 rounded-xl transition">✏️ Renda e saldos</button>
+                        </div>
                     </div>
                     <div id="finance-panel-body"></div>
                 </div>
@@ -223,6 +226,20 @@
                     <button type="button" onclick="openCardModal(null, 'bill')" class="px-4 py-2 bg-emerald-50 text-emerald-700 font-semibold text-sm rounded-xl hover:bg-emerald-100 transition border border-emerald-200/60 flex items-center gap-2"><span>💸</span> Nova Conta</button>
                     <button type="button" onclick="openGoalModal('finance')" class="px-4 py-2 bg-teal-50 text-teal-700 font-semibold text-sm rounded-xl hover:bg-teal-100 transition border border-teal-200/60 flex items-center gap-2"><span>💰</span> Nova Meta</button>
                     <button type="button" onclick="openGoalModal('recipe')" class="px-4 py-2 bg-orange-50 text-orange-700 font-semibold text-sm rounded-xl hover:bg-orange-100 transition border border-orange-200/60 flex items-center gap-2"><span>🍰</span> Nova Receita</button>
+                </div>
+                <!-- CALCULADORA FLUTUANTE -->
+                <button id="calc-fab" type="button" onclick="toggleCalculator()" title="Calculadora" class="fixed bottom-5 left-5 z-40 w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-2xl shadow-lg flex items-center justify-center transition active:scale-95">🧮</button>
+                <div id="calc-panel" class="hidden fixed z-40 w-72 max-w-[calc(100vw-1rem)] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden select-none" style="left:20px; bottom:90px;">
+                    <div id="calc-drag" class="flex items-center justify-between px-4 py-2.5 bg-slate-800 text-white cursor-move" style="touch-action:none">
+                        <span class="text-sm font-semibold">🧮 Calculadora <span class="text-[10px] font-normal text-slate-400 ml-1">arraste</span></span>
+                        <button type="button" onclick="toggleCalculator()" class="p-1 text-slate-300 hover:text-white rounded-lg">✕</button>
+                    </div>
+                    <div class="px-4 pt-3 pb-2 bg-slate-50">
+                        <div id="calc-expr" class="text-xs text-slate-400 h-4 text-right truncate"></div>
+                        <div id="calc-display" class="text-3xl font-bold text-slate-800 text-right truncate">0</div>
+                    </div>
+                    <div id="calc-keys" class="grid grid-cols-4 gap-2 p-3"></div>
+                    <div class="px-3 pb-3"><button type="button" onclick="copyCalcResult()" class="w-full py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">📋 Copiar resultado</button></div>
                 </div>
             </section>
 
@@ -276,6 +293,21 @@
                     <h3 class="text-lg font-semibold text-slate-800">Nenhum card encontrado</h3>
                     <p class="text-sm text-slate-500 max-w-md mt-1 mb-5">Crie um novo card de rotina, anotação ou conta a pagar.</p>
                     <button type="button" onclick="openCardModal()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-sm transition">+ Criar Primeiro Card</button>
+                </div>
+
+                <!-- REGISTROS: contas quitadas e cards concluídos (ficam guardados, não são apagados) -->
+                <div id="records-section" class="hidden mt-10">
+                    <button type="button" onclick="toggleRecords()" class="w-full flex items-center justify-between gap-3 px-5 py-4 bg-white rounded-2xl border border-slate-200 shadow-2xs hover:bg-slate-50 transition text-left">
+                        <span class="flex items-center gap-3">
+                            <span class="text-2xl">🗂️</span>
+                            <span>
+                                <span class="block text-sm font-bold text-slate-800">Registros</span>
+                                <span id="records-summary" class="block text-xs text-slate-500"></span>
+                            </span>
+                        </span>
+                        <svg id="records-chevron" class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div id="records-list" class="hidden mt-2 bg-white rounded-2xl border border-slate-200 px-5 py-1"></div>
                 </div>
             </section>
 
@@ -667,6 +699,67 @@
         </div>
     </div>
 
+    <!-- ============ MODAL SALDO (ADICIONAR / RETIRAR) ============ -->
+    <div id="balance-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden my-auto">
+            <div id="balance-header" class="px-6 py-4 border-b flex items-center justify-between">
+                <h2 id="balance-title" class="text-lg font-bold text-slate-800">Saldo</h2>
+                <button type="button" onclick="closeBalanceModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-white/70 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="balance-form" class="p-6 space-y-5">
+                <div>
+                    <p class="text-sm font-semibold text-slate-700 mb-2">Em qual saldo?</p>
+                    <div id="balance-accounts" class="space-y-2 max-h-52 overflow-y-auto custom-scrollbar"></div>
+                </div>
+                <div>
+                    <label for="balance-value" class="block text-sm font-semibold text-slate-700 mb-1.5">Valor (R$)</label>
+                    <input type="text" inputmode="decimal" id="balance-value" autocomplete="off" placeholder="0,00" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xl font-bold text-slate-800">
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="addBalanceQuick(10)" class="px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">+10</button>
+                        <button type="button" onclick="addBalanceQuick(50)" class="px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">+50</button>
+                        <button type="button" onclick="addBalanceQuick(100)" class="px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">+100</button>
+                        <button type="button" onclick="addBalanceQuick(500)" class="px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">+500</button>
+                    </div>
+                </div>
+                <div id="balance-preview" class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-sm"></div>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="closeBalanceModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancelar</button>
+                    <button type="submit" id="balance-submit" class="flex-1 py-2.5 text-sm font-semibold text-white rounded-xl shadow-sm transition">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ MODAL PAGAMENTO PARCIAL ============ -->
+    <div id="partial-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden my-auto">
+            <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 class="text-lg font-bold text-slate-800">💰 Paguei outro valor</h2>
+                    <p id="partial-title" class="text-xs text-slate-500 truncate"></p>
+                </div>
+                <button type="button" onclick="closePartialModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-white/70 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="partial-form" class="p-6 space-y-4">
+                <div id="partial-info" class="rounded-xl bg-emerald-50/70 border border-emerald-200/60 p-3 text-xs text-emerald-900 space-y-1"></div>
+                <div>
+                    <label for="partial-value" class="block text-sm font-semibold text-slate-700 mb-1.5">Quanto você pagou? (R$)</label>
+                    <input type="text" inputmode="decimal" id="partial-value" autocomplete="off" placeholder="0,00" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-amber-500 outline-none text-xl font-bold text-slate-800">
+                    <div id="partial-quick" class="flex flex-wrap gap-1.5 mt-2"></div>
+                </div>
+                <p id="partial-preview" class="text-xs text-slate-400"></p>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="closePartialModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancelar</button>
+                    <button type="submit" class="flex-1 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition">Registrar pagamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- ============ JAVASCRIPT ============ -->
@@ -899,7 +992,7 @@
         function isCardCompleted(card) {
             if (card.kind === 'bill') {
                 const bill = card.bill || {};
-                return (bill.paidInstallments || 0) >= (bill.installments || 1);
+                return billDone(bill);
             }
             if (Array.isArray(card.checklist) && card.checklist.length > 0) return card.checklist.every(i => i.done);
             return Boolean(card.completed);
@@ -1147,7 +1240,17 @@
                         showToast('Preencha credor e valor total da conta.', 'error');
                         return;
                     }
-                    billData = { creditorName, creditorType, totalValue, installments, paidInstallments };
+                    const existingCard = id ? cards.find(c => c.id === id) : null;
+                    const prevBill = existingCard && existingCard.bill ? existingCard.bill : null;
+                    let paidAmountNew, paymentsNew = [];
+                    if (prevBill && paidInstallments === (Number(prevBill.paidInstallments) || 0)) {
+                        paidAmountNew = billPaidAmount(prevBill);
+                        paymentsNew = Array.isArray(prevBill.payments) ? prevBill.payments : [];
+                    } else {
+                        paidAmountNew = paidInstallments * (totalValue / installments);
+                    }
+                    billData = { creditorName, creditorType, totalValue, installments, paidInstallments, payments: paymentsNew };
+                    billSync(billData, paidAmountNew);
                 }
 
                 if (id) {
@@ -1401,7 +1504,10 @@
             };
 
             cards = cards.map(normalizeCard).filter(Boolean);
+            syncCompletionState();
+            renderRecords();
             const filtered = cards.filter(card => {
+                if (isCardCompleted(card)) return false;
                 const matchesFreq = activeFrequency === 'Todas' || card.frequency === activeFrequency;
                 const matchesUrgency = urgencyFilter === 'all' || card.urgency === urgencyFilter;
                 const inTitle = card.title.toLowerCase().includes(searchQuery);
@@ -1533,10 +1639,12 @@
             const installments = Number(bill.installments) || 1;
             const paid = Number(bill.paidInstallments) || 0;
             const perInstallment = installments > 0 ? total / installments : total;
-            const paidValue = perInstallment * paid;
-            const remainingValue = total - paidValue;
-            const percent = installments > 0 ? Math.round((paid / installments) * 100) : 0;
-            const done = paid >= installments;
+            const paidValue = billPaidAmount(bill);
+            const remainingValue = billRemaining(bill);
+            const percent = total > 0 ? Math.min(100, Math.round((paidValue / total) * 100)) : 0;
+            const done = billDone(bill);
+            const dueNow = billDue(bill);
+            const partialNote = (!done && dueNow < perInstallment - 0.005) ? `<p class="text-xs text-amber-700 font-semibold">Falta nesta parcela: <strong>${fmtBRL(dueNow)}</strong></p>` : '';
             const formatBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
             const daysLeft = getDaysRemaining(card.date);
@@ -1595,6 +1703,7 @@
                         ${installments === 1 ? `<p class="text-xs text-emerald-900 font-medium">Pagamento: <strong>À vista</strong></p>` : `<p class="text-xs text-emerald-900 font-medium">Parcela (${installments}x): <strong>${formatBRL(perInstallment)}</strong></p>`}
                         <p class="text-xs text-emerald-900 font-medium">Pago: <strong>${formatBRL(paidValue)}</strong> (${paid}/${installments})</p>
                         <p class="text-xs text-rose-700 font-semibold">Falta: ${formatBRL(remainingValue)}</p>
+                        ${partialNote}
                     </div>
 
                     <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5"><span>Progresso</span><span>${percent}%</span></div>
@@ -1602,9 +1711,12 @@
 
                     ${card.notes ? `<p class="text-xs text-slate-600 bg-white/75 rounded-xl p-2 border border-slate-200/60 mb-3 whitespace-pre-line">${escapeHTML(card.notes)}</p>` : ''}
 
-                    <div class="mt-auto flex items-center gap-2">
-                        <button type="button" onclick="payBillInstallment('${card.id}', 1)" ${done?'disabled':''} class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition">✓ Pagar parcela</button>
-                        <button type="button" onclick="payBillInstallment('${card.id}', -1)" ${paid<=0?'disabled':''} class="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold rounded-xl transition">−</button>
+                    <div class="mt-auto space-y-2">
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="payBillInstallment('${card.id}', 1)" ${done?'disabled':''} class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition">${installments === 1 ? '✓ Pagar tudo' : '✓ Pagar parcela'} · ${fmtBRL(dueNow)}</button>
+                            <button type="button" title="Desfazer último pagamento" onclick="payBillInstallment('${card.id}', -1)" ${paidValue<=0?'disabled':''} class="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold rounded-xl transition">↩</button>
+                        </div>
+                        <button type="button" onclick="openPartialPayModal('${card.id}')" ${done?'disabled':''} class="w-full py-2 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 border border-amber-200 text-xs font-semibold rounded-xl transition">💰 Paguei outro valor (mínimo / parcial)</button>
                     </div>
                 </div>
                 <div class="px-5 py-2.5 bg-white/80 border-t border-slate-200/70 flex items-center justify-end gap-1.5 min-h-[46px]"></div>
@@ -1659,10 +1771,14 @@
 
         window.payBillInstallment = async (id, delta) => {
             const c = cards.find(x => x.id === id); if (!c || !c.bill) return;
-            const inst = c.bill.installments || 1;
-            c.bill.paidInstallments = Math.max(0, Math.min((c.bill.paidInstallments || 0) + delta, inst)); bumpCardToTop(id);
-            renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
-            if (delta > 0) showToast('Parcela registrada!', 'success');
+            if (delta < 0) {
+                if (!undoBillPayment(c)) return;
+                bumpCardToTop(id); renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
+                showToast('Último pagamento desfeito.', 'info');
+                return;
+            }
+            const due = billDue(c.bill); if (due <= 0) return;
+            await registerBillPayment(id, due);
         };
 
         window.updateBookProgress = async (id, delta) => {
@@ -2092,11 +2208,7 @@
         }
 
         // Valor que pesa no mês: a parcela (total ÷ nº de parcelas), não o total da dívida
-        function getBillInstallmentValue(card) {
-            const b = (card && card.bill) || {};
-            const inst = Number(b.installments) || 1;
-            return (Number(b.totalValue) || 0) / inst;
-        }
+        function getBillInstallmentValue(card) { return billDue((card && card.bill) || {}); }
 
         function renderFinancePanel() {
             const box = document.getElementById('finance-panel-body'); if (!box) return;
@@ -2209,27 +2321,6 @@
                 </div>`;
         }
 
-        window.adjustBalance = async (mode) => {
-            if (!finance.accounts.length) finance.accounts.push({ id: generateId(), name: 'Saldo', balance: 0 });
-            let acc = finance.accounts[0];
-            if (finance.accounts.length > 1) {
-                const lista = finance.accounts.map((a, i) => `${i + 1} - ${a.name}`).join('\n');
-                const n = prompt(`Em qual saldo?\n${lista}`, '1'); if (n === null) return;
-                const pick = finance.accounts[parseInt(n, 10) - 1];
-                if (!pick) { showToast('Saldo inválido.', 'error'); return; }
-                acc = pick;
-            }
-            const adding = mode === 'add';
-            const raw = prompt(adding ? `Quanto deseja ADICIONAR ao saldo "${acc.name}"? (R$)` : `Quanto deseja RETIRAR do saldo "${acc.name}"? (R$)`, '');
-            if (raw === null) return;
-            const t = String(raw).trim(); const v = parseFloat(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
-            if (isNaN(v) || v <= 0) { showToast('Valor inválido.', 'error'); return; }
-            acc.balance = (Number(acc.balance) || 0) + (adding ? v : -v);
-            updateDashboard();
-            await persistAllData();
-            const money = v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-            showToast(adding ? `${money} adicionado ao saldo "${acc.name}".` : `${money} retirado do saldo "${acc.name}".`, adding ? 'success' : 'info');
-        };
 
         window.markReceivableReceived = async (id) => {
             const r = finance.receivables.find(x => x.id === id); if (!r) return;
@@ -2346,6 +2437,369 @@
             };
             reader.readAsText(file);
         };
+
+        // ================= UTILIDADES DE DINHEIRO =================
+        function round2(v) { return Math.round((Number(v) || 0) * 100) / 100; }
+        function fmtBRL(v) { return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+        function parseMoney(raw) {
+            const t = String(raw == null ? '' : raw).trim().replace(/[R$\s]/g, '');
+            if (!t) return NaN;
+            return parseFloat(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+        }
+        function moneyToInput(v) { return String(round2(v)).replace('.', ','); }
+
+        // ================= CONTAS: PAGAMENTO PARCIAL =================
+        function billPer(b) { const n = Number(b.installments) || 1; return (Number(b.totalValue) || 0) / n; }
+        function billPaidAmount(b) {
+            const total = Number(b.totalValue) || 0;
+            if (b && b.paidAmount != null && !isNaN(Number(b.paidAmount))) return round2(Math.max(0, Math.min(Number(b.paidAmount), total)));
+            return round2(Math.min((Number(b.paidInstallments) || 0) * billPer(b), total));
+        }
+        function billRemaining(b) { return round2((Number(b.totalValue) || 0) - billPaidAmount(b)); }
+        function billDone(b) {
+            if ((Number(b.totalValue) || 0) > 0) return billRemaining(b) <= 0.005;
+            return (Number(b.paidInstallments) || 0) >= (Number(b.installments) || 1);
+        }
+        // quanto falta para fechar a parcela atual (considera o que já foi pago a mais/menos)
+        function billDue(b) {
+            const total = Number(b.totalValue) || 0, n = Number(b.installments) || 1, per = total / n;
+            const paid = billPaidAmount(b), rem = round2(total - paid);
+            if (rem <= 0.005) return 0;
+            if (per <= 0) return rem;
+            const k = Math.floor(paid / per + 1e-6);
+            const gap = Math.min(total, per * (k + 1)) - paid;
+            return round2(Math.min(rem, gap > 0.005 ? gap : per));
+        }
+        function billSync(b, paid) {
+            const total = Number(b.totalValue) || 0, n = Number(b.installments) || 1, per = total / n;
+            paid = round2(Math.max(0, Math.min(paid, total)));
+            b.paidAmount = paid;
+            b.paidInstallments = (paid >= total - 0.005) ? n : Math.min(n - 1, per > 0 ? Math.floor(paid / per + 1e-6) : 0);
+        }
+        function undoBillPayment(c) {
+            const b = c.bill; if (!b) return false;
+            const paid = billPaidAmount(b); if (paid <= 0) return false;
+            const log = Array.isArray(b.payments) ? b.payments : [];
+            let np;
+            if (log.length) { const last = log.pop(); np = paid - (Number(last.value) || 0); b.payments = log; }
+            else np = paid - billPer(b);
+            billSync(b, Math.max(0, np));
+            return true;
+        }
+        async function registerBillPayment(id, value) {
+            const c = cards.find(x => x.id === id); if (!c || !c.bill) return false;
+            const b = c.bill; value = round2(value);
+            if (!(value > 0)) { showToast('Informe um valor maior que zero.', 'error'); return false; }
+            const rem = billRemaining(b);
+            if (value > rem + 0.005) { showToast(`O valor é maior do que falta (${fmtBRL(rem)}).`, 'error'); return false; }
+            if (!Array.isArray(b.payments)) b.payments = [];
+            b.payments.push({ id: generateId(), date: getTodayISO(), value });
+            billSync(b, billPaidAmount(b) + value);
+            bumpCardToTop(id); renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
+            const left = billRemaining(b);
+            showToast(left > 0.005 ? `Pagamento de ${fmtBRL(value)} registrado. Ainda faltam ${fmtBRL(left)}.` : `Pagamento de ${fmtBRL(value)} registrado.`, 'success');
+            return true;
+        }
+
+        let partialCardId = null;
+        window.openPartialPayModal = (id) => {
+            const c = cards.find(x => x.id === id); if (!c || !c.bill) return;
+            partialCardId = id;
+            const b = c.bill, rem = billRemaining(b), due = billDue(b), paid = billPaidAmount(b);
+            const n = Number(b.installments) || 1;
+            document.getElementById('partial-title').textContent = c.title;
+            document.getElementById('partial-info').innerHTML =
+                `<p>Valor total: <strong>${fmtBRL(b.totalValue)}</strong>${n > 1 ? ` (${n}x de ${fmtBRL(billPer(b))})` : ' (à vista)'}</p>
+                 <p>Já pago: <strong>${fmtBRL(paid)}</strong></p>
+                 <p class="text-rose-700 font-semibold">Falta no total: ${fmtBRL(rem)}</p>`;
+            const chips = [];
+            if (due < rem - 0.005) chips.push([n > 1 ? 'Parcela atual' : 'Valor atual', due]);
+            if (rem > 0.01) chips.push(['Metade', round2((due < rem - 0.005 ? due : rem) / 2)]);
+            chips.push(['Tudo que falta', rem]);
+            document.getElementById('partial-quick').innerHTML = chips.map(([l, v]) =>
+                `<button type="button" onclick="setPartialValue(${v})" class="px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">${l}: ${fmtBRL(v)}</button>`).join('');
+            document.getElementById('partial-value').value = '';
+            updatePartialPreview();
+            document.getElementById('partial-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('partial-value').focus(), 50);
+        };
+        window.closePartialModal = () => { partialCardId = null; document.getElementById('partial-modal').classList.add('hidden'); };
+        window.setPartialValue = (v) => { document.getElementById('partial-value').value = moneyToInput(v); updatePartialPreview(); };
+        function updatePartialPreview() {
+            const c = cards.find(x => x.id === partialCardId); const el = document.getElementById('partial-preview'); if (!c || !el) return;
+            const v = parseMoney(document.getElementById('partial-value').value), rem = billRemaining(c.bill);
+            if (!(v > 0)) { el.className = 'text-xs text-slate-400'; el.textContent = 'Digite quanto você pagou (pode ser só o mínimo).'; return; }
+            if (v > rem + 0.005) { el.className = 'text-xs font-semibold text-rose-600'; el.textContent = `Maior do que falta (${fmtBRL(rem)}).`; return; }
+            const left = round2(rem - v);
+            if (left <= 0.005) { el.className = 'text-xs font-semibold text-emerald-700'; el.textContent = '✅ Isso quita a conta — ela vai para os Registros.'; }
+            else { el.className = 'text-xs font-semibold text-amber-700'; el.textContent = `Depois disso ainda faltam ${fmtBRL(left)}.`; }
+        }
+        document.getElementById('partial-value').addEventListener('input', updatePartialPreview);
+        document.getElementById('partial-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const ok = await registerBillPayment(partialCardId, parseMoney(document.getElementById('partial-value').value));
+            if (ok) closePartialModal();
+        });
+
+        // ================= REGISTROS (CONCLUÍDOS) =================
+        const completionState = new Map();
+        function syncCompletionState() {
+            let moved = 0;
+            cards.forEach(c => {
+                const now = isCardCompleted(c), was = completionState.get(c.id);
+                if (was === undefined) { completionState.set(c.id, now); return; }
+                if (now && !was) { if (!c.completedAt) c.completedAt = Date.now(); moved++; }
+                else if (!now && was) { delete c.completedAt; }
+                completionState.set(c.id, now);
+            });
+            if (moved) showToast(moved === 1 ? 'Concluído! Movido para Registros 🗂️' : `${moved} cards movidos para Registros 🗂️`, 'success');
+        }
+        let recordsOpen = false;
+        window.toggleRecords = () => { recordsOpen = !recordsOpen; renderRecords(); };
+        function renderRecords() {
+            const sec = document.getElementById('records-section'); if (!sec) return;
+            const done = cards.filter(c => isCardCompleted(c)).filter(c => {
+                if (!searchQuery) return true;
+                return (c.title || '').toLowerCase().includes(searchQuery) || (c.notes || '').toLowerCase().includes(searchQuery) || ((c.bill && c.bill.creditorName) || '').toLowerCase().includes(searchQuery);
+            }).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+            sec.classList.toggle('hidden', done.length === 0);
+            if (!done.length) return;
+            const paidSum = done.filter(c => c.kind === 'bill' && c.bill).reduce((s, c) => s + (Number(c.bill.totalValue) || 0), 0);
+            document.getElementById('records-summary').textContent = `${done.length} ${done.length === 1 ? 'registro' : 'registros'}${paidSum > 0 ? ' · ' + fmtBRL(paidSum) + ' em contas quitadas' : ''}`;
+            document.getElementById('records-chevron').style.transform = recordsOpen ? 'rotate(180deg)' : '';
+            const list = document.getElementById('records-list');
+            list.classList.toggle('hidden', !recordsOpen);
+            if (!recordsOpen) { list.innerHTML = ''; return; }
+            list.innerHTML = '<ul>' + done.map(c => {
+                const when = c.completedAt ? new Date(c.completedAt).toLocaleDateString('pt-BR') : '';
+                const isBill = c.kind === 'bill' && c.bill;
+                const sub = isBill
+                    ? `${escapeHTML(c.bill.creditorName || '—')} · ${fmtBRL(c.bill.totalValue)} · ${when ? 'quitada em ' + when : 'quitada'}`
+                    : `${escapeHTML(c.frequency || '')}${when ? ' · concluído em ' + when : ' · concluído'}`;
+                return `<li class="flex items-center justify-between gap-3 py-3 border-b border-slate-100 last:border-0">
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-slate-600 truncate">${isBill ? '💸' : '📝'} ${escapeHTML(c.title)}</p>
+                        <p class="text-xs text-slate-400 truncate">${sub}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="reopenCard('${c.id}')" class="px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">↩️ Reabrir</button>
+                        <button type="button" onclick="openDeleteModal('${c.id}')" title="Excluir definitivamente" class="px-2 py-1 text-xs text-rose-600 hover:bg-rose-50 rounded-lg transition">🗑️</button>
+                    </div>
+                </li>`;
+            }).join('') + '</ul>';
+        }
+        window.reopenCard = async (id) => {
+            const c = cards.find(x => x.id === id); if (!c) return;
+            if (c.kind === 'bill' && c.bill) { if (!undoBillPayment(c)) return; }
+            else {
+                if (Array.isArray(c.checklist) && c.checklist.length) { const last = [...c.checklist].reverse().find(i => i.done); if (last) last.done = false; }
+                c.completed = false;
+            }
+            bumpCardToTop(id); renderCards(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
+            showToast('Card reaberto e de volta na lista.', 'info');
+        };
+
+        // ================= ADICIONAR / RETIRAR SALDO =================
+        let balanceMode = 'add';
+        function selectedBalanceAccount() {
+            const r = document.querySelector('#balance-accounts input:checked');
+            const id = r ? r.value : null;
+            return finance.accounts.find(a => a.id === id) || null;
+        }
+        window.adjustBalance = (mode) => {
+            balanceMode = mode === 'add' ? 'add' : 'remove';
+            const add = balanceMode === 'add';
+            const accs = finance.accounts.length ? finance.accounts : [{ id: '__new__', name: 'Saldo', balance: 0 }];
+            const list = document.getElementById('balance-accounts');
+            list.innerHTML = accs.map((a, i) => `<label class="cursor-pointer block">
+                <input type="radio" name="balance-acc" value="${escapeHTML(a.id)}" class="peer sr-only" ${i === 0 ? 'checked' : ''}>
+                <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-indigo-500 peer-checked:bg-indigo-50 transition">
+                    <span class="text-sm font-semibold text-slate-700 truncate">${escapeHTML(a.name)}</span>
+                    <span class="text-sm font-bold shrink-0 ${(Number(a.balance) || 0) < 0 ? 'text-rose-600' : 'text-slate-800'}">${fmtBRL(a.balance)}</span>
+                </div></label>`).join('');
+            list.querySelectorAll('input').forEach(r => r.addEventListener('change', updateBalancePreview));
+            document.getElementById('balance-header').className = 'px-6 py-4 border-b flex items-center justify-between ' + (add ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200');
+            document.getElementById('balance-title').textContent = add ? '➕ Adicionar dinheiro' : '➖ Retirar dinheiro';
+            document.getElementById('balance-submit').className = 'flex-1 py-2.5 text-sm font-semibold text-white rounded-xl shadow-sm transition ' + (add ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700');
+            document.getElementById('balance-value').value = '';
+            updateBalancePreview();
+            document.getElementById('balance-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('balance-value').focus(), 50);
+        };
+        window.closeBalanceModal = () => document.getElementById('balance-modal').classList.add('hidden');
+        window.addBalanceQuick = (n) => {
+            const cur = parseMoney(document.getElementById('balance-value').value) || 0;
+            document.getElementById('balance-value').value = moneyToInput(cur + n);
+            updateBalancePreview();
+        };
+        function updateBalancePreview() {
+            const add = balanceMode === 'add';
+            const acc = selectedBalanceAccount();
+            const cur = acc ? Number(acc.balance) || 0 : 0;
+            const v = parseMoney(document.getElementById('balance-value').value);
+            const prev = document.getElementById('balance-preview'), btn = document.getElementById('balance-submit');
+            if (!(v > 0)) {
+                prev.innerHTML = '<span class="text-slate-400">Digite o valor para ver como o saldo vai ficar.</span>';
+                btn.textContent = add ? 'Adicionar' : 'Retirar';
+                return;
+            }
+            const next = round2(cur + (add ? v : -v));
+            prev.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-slate-500">Saldo atual</span><strong>${fmtBRL(cur)}</strong></div>
+                <div class="flex items-center justify-between gap-2 mt-1"><span class="text-slate-500">Novo saldo</span><strong class="${next < 0 ? 'text-rose-600' : 'text-emerald-600'}">${fmtBRL(next)}</strong></div>
+                ${next < 0 ? '<p class="text-xs text-rose-600 mt-2">⚠️ Esse saldo vai ficar negativo.</p>' : ''}`;
+            btn.textContent = (add ? 'Adicionar ' : 'Retirar ') + fmtBRL(v);
+        }
+        document.getElementById('balance-value').addEventListener('input', updateBalancePreview);
+        document.getElementById('balance-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const v = parseMoney(document.getElementById('balance-value').value);
+            if (!(v > 0)) { showToast('Valor inválido.', 'error'); return; }
+            const add = balanceMode === 'add';
+            let acc = selectedBalanceAccount();
+            if (!acc) {
+                if (!finance.accounts.length) finance.accounts.push({ id: generateId(), name: 'Saldo', balance: 0 });
+                acc = finance.accounts[0];
+            }
+            acc.balance = round2((Number(acc.balance) || 0) + (add ? v : -v));
+            closeBalanceModal();
+            updateDashboard();
+            await persistAllData();
+            showToast(add ? `${fmtBRL(v)} adicionado ao saldo "${acc.name}".` : `${fmtBRL(v)} retirado do saldo "${acc.name}".`, add ? 'success' : 'info');
+        });
+
+        // ================= CALCULADORA FLUTUANTE =================
+        let calcExpr = '', calcJustEval = false;
+        function calcEval(s) {
+            const t = s.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+            let i = 0, lastPct = false;
+            function num() {
+                let sign = 1; if (t[i] === '-') { sign = -1; i++; }
+                const st = i; while (i < t.length && /[0-9.]/.test(t[i])) i++;
+                let v = parseFloat(t.slice(st, i)); if (isNaN(v)) throw new Error('num');
+                lastPct = false;
+                if (t[i] === '%') { i++; v = v / 100; lastPct = true; }
+                return sign * v;
+            }
+            function term() {
+                let v = num(), pct = lastPct, multi = false;
+                while (t[i] === '*' || t[i] === '/') { multi = true; const op = t[i++]; const r = num(); v = op === '*' ? v * r : v / r; }
+                lastPct = pct && !multi; return v;
+            }
+            function expr() {
+                let v = term();
+                while (t[i] === '+' || t[i] === '-') {
+                    const op = t[i++]; let r = term();
+                    if (lastPct) r = v * r; // 50 + 10% = 55
+                    v = op === '+' ? v + r : v - r;
+                }
+                return v;
+            }
+            const v = expr(); if (i < t.length) throw new Error('syntax');
+            return v;
+        }
+        function calcTry(s) {
+            if (!s) return null;
+            try {
+                const v = calcEval(s);
+                if (!isFinite(v)) return null;
+                const r = Math.round(v * 1e10) / 1e10;
+                return String(r).includes('e') ? null : r;
+            } catch (e) { return null; }
+        }
+        function calcRender() {
+            const ex = document.getElementById('calc-expr'), dp = document.getElementById('calc-display');
+            const hasOp = /[0-9%][+−×÷]/.test(calcExpr) || /[+−×÷]$/.test(calcExpr.slice(1));
+            ex.textContent = hasOp ? calcExpr.replace(/\./g, ',') : '';
+            if (hasOp) {
+                const r = calcTry(calcExpr.replace(/[+−×÷]$/, ''));
+                dp.textContent = r === null ? '…' : r.toLocaleString('pt-BR', { maximumFractionDigits: 8 });
+            } else dp.textContent = calcExpr ? calcExpr.replace(/\./g, ',') : '0';
+        }
+        function calcPress(k) {
+            if (k === ',') k = '.';
+            if (calcJustEval && /[0-9.]/.test(k)) calcExpr = '';
+            calcJustEval = false;
+            if (k === 'C') calcExpr = '';
+            else if (k === '⌫') calcExpr = calcExpr.slice(0, -1);
+            else if (k === '=') {
+                const r = calcTry(calcExpr);
+                if (r === null) { if (calcExpr) showToast('Conta inválida.', 'error'); return; }
+                calcExpr = String(r).replace('-', '−'); calcJustEval = true;
+            } else if ('+−×÷'.includes(k)) {
+                if (!calcExpr) { if (k === '−') calcExpr = '−'; }
+                else if (calcExpr === '−') { /* só o sinal */ }
+                else if (/[+−×÷]$/.test(calcExpr)) calcExpr = calcExpr.slice(0, -1) + k;
+                else calcExpr += k;
+            } else if (k === '%') { if (/[0-9]$/.test(calcExpr)) calcExpr += '%'; }
+            else if (k === '.') {
+                const last = calcExpr.split(/[+−×÷%]/).pop();
+                if (last.includes('.')) return;
+                calcExpr += last === '' ? '0.' : '.';
+            } else { if (/%$/.test(calcExpr)) return; calcExpr += k; }
+            calcRender();
+        }
+        function buildCalc() {
+            const keys = [['C','r'],['⌫','g'],['%','g'],['÷','o'],['7'],['8'],['9'],['×','o'],['4'],['5'],['6'],['−','o'],['1'],['2'],['3'],['+','o'],['0','n',2],[',','n'],['=','e']];
+            const cls = { n: 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-200', g: 'bg-slate-100 hover:bg-slate-200 text-slate-700', o: 'bg-indigo-100 hover:bg-indigo-200 text-indigo-700', r: 'bg-rose-100 hover:bg-rose-200 text-rose-700', e: 'bg-indigo-600 hover:bg-indigo-700 text-white' };
+            const box = document.getElementById('calc-keys');
+            keys.forEach(([k, t = 'n', span]) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.textContent = k;
+                b.className = `h-11 rounded-xl text-base font-semibold transition active:scale-95 ${cls[t]} ${span === 2 ? 'col-span-2' : ''}`;
+                b.addEventListener('click', () => calcPress(k));
+                box.appendChild(b);
+            });
+        }
+        window.toggleCalculator = () => {
+            const p = document.getElementById('calc-panel');
+            p.classList.toggle('hidden');
+            if (!p.classList.contains('hidden')) calcRender();
+        };
+        window.copyCalcResult = async () => {
+            const r = calcTry(calcExpr.replace(/[+−×÷]$/, ''));
+            if (r === null) { showToast('Nada para copiar.', 'info'); return; }
+            try { await navigator.clipboard.writeText(String(r).replace('.', ',')); showToast('Resultado copiado: ' + String(r).replace('.', ','), 'success'); }
+            catch (e) { showToast('Não consegui copiar.', 'error'); }
+        };
+        (function initCalc() {
+            buildCalc();
+            const panel = document.getElementById('calc-panel'), handle = document.getElementById('calc-drag');
+            let dx = 0, dy = 0, dragging = false;
+            handle.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button')) return;
+                const r = panel.getBoundingClientRect();
+                panel.style.left = r.left + 'px'; panel.style.top = r.top + 'px'; panel.style.bottom = 'auto';
+                dx = e.clientX - r.left; dy = e.clientY - r.top; dragging = true;
+                handle.setPointerCapture(e.pointerId);
+            });
+            handle.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                const x = Math.max(0, Math.min(e.clientX - dx, window.innerWidth - panel.offsetWidth));
+                const y = Math.max(0, Math.min(e.clientY - dy, window.innerHeight - panel.offsetHeight));
+                panel.style.left = x + 'px'; panel.style.top = y + 'px';
+            });
+            const stop = () => { dragging = false; };
+            handle.addEventListener('pointerup', stop); handle.addEventListener('pointercancel', stop);
+            document.addEventListener('keydown', (e) => {
+                if (panel.classList.contains('hidden') || panel.offsetParent === null && getComputedStyle(panel).position !== 'fixed') return;
+                if (e.target.closest && e.target.closest('input, textarea, select')) return;
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                const k = e.key;
+                if (/^[0-9]$/.test(k)) calcPress(k);
+                else if (k === '+') calcPress('+');
+                else if (k === '-') calcPress('−');
+                else if (k === '*' || k === 'x' || k === 'X') calcPress('×');
+                else if (k === '/') calcPress('÷');
+                else if (k === ',' || k === '.') calcPress('.');
+                else if (k === '%') calcPress('%');
+                else if (k === 'Enter' || k === '=') calcPress('=');
+                else if (k === 'Backspace') calcPress('⌫');
+                else if (k === 'Delete') calcPress('C');
+                else if (k === 'Escape') toggleCalculator();
+                else return;
+                e.preventDefault();
+            });
+        })();
 
         function generateId() { return Date.now().toString(36) + Math.random().toString(36).substring(2, 7); }
         function getTodayISO() { return formatDateToISO(new Date()); }
