@@ -765,7 +765,7 @@
     <!-- ============ JAVASCRIPT ============ -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -787,7 +787,7 @@
             FINANCE: 'es2026_rotina_finance'
         };
 
-        const DEFAULT_PASSWORD = '@Es918273';
+        const LOGIN_EMAIL = 'erica.santos.lima15@gmail.com';
         const DEFAULT_SECURITY_ANSWER = 'essencial';
 
         let cards = [];
@@ -803,6 +803,8 @@
         let sortableInstance = null; 
 
         let db = null;
+        let auth = null;
+        let subscribed = false;
         let userDocRef = null;
         let isCloudReady = false;
         let isApplyingRemoteUpdate = false;
@@ -846,11 +848,16 @@
             try {
                 updateCloudStatus('syncing', 'Conectando à nuvem...');
                 const app = initializeApp(firebaseConfig);
-                const auth = getAuth(app);
+                auth = getAuth(app);
                 db = getFirestore(app);
                 userDocRef = doc(db, "rotinas", "erica_santos");
-                await signInAnonymously(auth);
-                onAuthStateChanged(auth, (user) => { if (user) subscribeToFirestore(); });
+                // Só sincroniza depois do login com e-mail e senha (tela pede só a senha)
+                onAuthStateChanged(auth, (user) => {
+                    if (user && user.email === LOGIN_EMAIL && !subscribed) {
+                        subscribed = true;
+                        subscribeToFirestore();
+                    }
+                });
             } catch (error) {
                 console.warn("Firebase offline:", error);
                 isCloudReady = false;
@@ -874,7 +881,6 @@
                 if (snapshot.exists()) {
                     const data = snapshot.data();
                     isApplyingRemoteUpdate = true;
-                    if (data.password) localStorage.setItem(STORAGE_KEYS.PASSWORD, data.password);
                     if (data.securityAnswer) localStorage.setItem(STORAGE_KEYS.SECURITY_ANSWER, data.securityAnswer);
                     if (Array.isArray(data.cards)) { cards = data.cards; localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cards)); }
                     if (Array.isArray(data.goals)) { goals = data.goals; localStorage.setItem(STORAGE_KEYS.GOALS, JSON.stringify(goals)); }
@@ -905,10 +911,9 @@
         }
 
         function initPasswordStorage() {
-            if (!localStorage.getItem(STORAGE_KEYS.PASSWORD)) localStorage.setItem(STORAGE_KEYS.PASSWORD, DEFAULT_PASSWORD);
+            localStorage.removeItem(STORAGE_KEYS.PASSWORD);
             if (!localStorage.getItem(STORAGE_KEYS.SECURITY_ANSWER)) localStorage.setItem(STORAGE_KEYS.SECURITY_ANSWER, DEFAULT_SECURITY_ANSWER);
         }
-        function getStoredPassword() { return localStorage.getItem(STORAGE_KEYS.PASSWORD) || DEFAULT_PASSWORD; }
         function getStoredSecurityAnswer() { return localStorage.getItem(STORAGE_KEYS.SECURITY_ANSWER) || DEFAULT_SECURITY_ANSWER; }
 
         function loadFromLocalStorage() {
@@ -971,7 +976,6 @@
                     // JSON remove valores "undefined", que o Firestore rejeita
                     const payload = JSON.parse(JSON.stringify({
                         cards, goals, finance,
-                        password: getStoredPassword(),
                         securityAnswer: getStoredSecurityAnswer(),
                         updatedAt: Date.now()
                     }));
@@ -1149,22 +1153,24 @@
         }
 
         function setupEventListeners() {
-            document.getElementById('login-form').addEventListener('submit', (e) => {
+            document.getElementById('login-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const inputPass = document.getElementById('login-password').value;
                 const errorEl = document.getElementById('login-error');
-                if (inputPass === getStoredPassword()) {
+                try {
+                    if (!auth) throw new Error('auth-not-ready');
+                    await signInWithEmailAndPassword(auth, LOGIN_EMAIL, inputPass);
                     errorEl.classList.add('hidden');
                     document.getElementById('login-password').value = '';
                     document.getElementById('login-screen').classList.add('hidden');
                     document.getElementById('app-container').classList.remove('hidden');
-                    renderCards(); 
+                    renderCards();
                     renderGoals();
                     updateAlertsDashboard();
                     updateDashboard();
                     updateMainTabsUI();
                     showToast('Bem-vinda de volta, Erica!', 'success');
-                } else {
+                } catch (err) {
                     errorEl.classList.remove('hidden');
                 }
             });
@@ -1350,14 +1356,19 @@
                 const confirmPass = document.getElementById('confirm-new-password').value;
                 const errorBox = document.getElementById('password-modal-error');
                 const showModalError = (msg) => { errorBox.textContent = msg; errorBox.classList.remove('hidden'); };
-                if (oldPass !== getStoredPassword()) return showModalError('Senha antiga incorreta.');
                 if (secAnswer !== getStoredSecurityAnswer()) return showModalError('Resposta de segurança incorreta.');
-                if (newPass.length < 4) return showModalError('Nova senha deve ter 4+ caracteres.');
+                if (newPass.length < 6) return showModalError('Nova senha deve ter 6+ caracteres.');
                 if (newPass !== confirmPass) return showModalError('Confirmação não confere.');
+                try {
+                    if (!auth || !auth.currentUser) return showModalError('Faça login primeiro para alterar a senha.');
+                    const credential = EmailAuthProvider.credential(LOGIN_EMAIL, oldPass);
+                    await reauthenticateWithCredential(auth.currentUser, credential);
+                    await updatePassword(auth.currentUser, newPass);
+                } catch (err) {
+                    return showModalError('Senha antiga incorreta.');
+                }
                 errorBox.classList.add('hidden');
-                localStorage.setItem(STORAGE_KEYS.PASSWORD, newPass);
                 closeChangePasswordModal();
-                await persistAllData();
                 showToast('Senha alterada!', 'success');
             });
 
@@ -2409,7 +2420,6 @@
                 exportedAt: new Date().toISOString(),
                 app: 'Rotina & Anotação ES@2026',
                 cards, goals: normalizedGoals, finance,
-                password: getStoredPassword(),
                 securityAnswer: getStoredSecurityAnswer()
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
@@ -2428,7 +2438,6 @@
                     if (p.cards) cards = p.cards.map(c => ({ kind: 'note', ...c }));
                     if (p.goals) goals = p.goals;
                     if (p.finance) finance = normalizeFinance(p.finance);
-                    if (p.password) localStorage.setItem(STORAGE_KEYS.PASSWORD, p.password);
                     if (p.securityAnswer) localStorage.setItem(STORAGE_KEYS.SECURITY_ANSWER, p.securityAnswer);
                     renderCards(); renderGoals(); updateAlertsDashboard(); updateDashboard(); await persistAllData();
                     showToast('Backup restaurado!', 'success');
